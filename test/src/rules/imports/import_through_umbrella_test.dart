@@ -47,8 +47,8 @@ final class ImportThroughUmbrellaTest extends AnalysisRuleTest {
     newPackage('fiber_services')
       ..addFile('lib/fiber_services.dart', 'const int services = 1;\n')
       ..addFile('lib/src/preferences/preferences.dart', 'const int preferences = 1;\n');
-    newPackage('fiber_network_media_foundation').addFile('lib/network_media_foundation.dart', 'const int media = 1;\n');
-    newPackage('fiber_analytika_foundation').addFile('lib/analytika_foundation.dart', 'const int daos = 1;\n');
+    newPackage('fiber_network_media').addFile('lib/fiber_network_media.dart', 'const int media = 1;\n');
+    newPackage('fiber_analytika').addFile('lib/fiber_analytika.dart', 'const int daos = 1;\n');
     super.setUp();
   }
 
@@ -70,13 +70,13 @@ const int value = log;
   Future<void> test_importOfADataPackage() async {
     // Arrange
     const code = '''
-import 'package:fiber_network_media_foundation/network_media_foundation.dart';
+import 'package:fiber_network_media/fiber_network_media.dart';
 
 const int value = media;
 ''';
 
     // Assert
-    await _assertUri(code: code, uri: "'package:fiber_network_media_foundation/network_media_foundation.dart'");
+    await _assertUri(code: code, uri: "'package:fiber_network_media/fiber_network_media.dart'");
   }
 
   Future<void> test_exportOfAnInnerPackage() async {
@@ -150,13 +150,13 @@ const int value = logs.log;
   Future<void> test_importOfTheDataOfAnalytika() async {
     // Arrange
     const code = '''
-import 'package:fiber_analytika_foundation/analytika_foundation.dart';
+import 'package:fiber_analytika/fiber_analytika.dart';
 
 const int value = daos;
 ''';
 
     // Assert
-    await _assertUri(code: code, uri: "'package:fiber_analytika_foundation/analytika_foundation.dart'");
+    await _assertUri(code: code, uri: "'package:fiber_analytika/fiber_analytika.dart'");
   }
 
   Future<void> test_packageWhoseNameStartsLikeAnInnerOne() async {

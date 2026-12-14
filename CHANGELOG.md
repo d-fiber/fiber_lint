@@ -1,3 +1,7 @@
+## 1.0.1
+
+* `import_through_umbrella` knows the shared packages of Fiber by their new names: `fiber_analytika`, `fiber_app_analytika` and `fiber_services_analytika` for the analytics, `fiber_network_media`, `fiber_app_network_media` and `fiber_services_network_media` for the network media.
+
 ## 1.0.0
 
 * Adds `Lint`, a rule and its quick fixes registered together, with `isOptIn` for a rule that stays off until `diagnostics:` of the plugin turns it on, and `FixFactory`, the constructor of a quick fix.
