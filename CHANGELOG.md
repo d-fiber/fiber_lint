@@ -1,0 +1,23 @@
+## 1.0.0
+
+* Adds `Lint`, a rule and its quick fixes registered together, with `isOptIn` for a rule that stays off until `diagnostics:` of the plugin turns it on, and `FixFactory`, the constructor of a quick fix.
+* Adds `registerLints` on `PluginRegistry`, through `LintRegistryExtension`, which registers whole lists of `Lint` in a plugin.
+* Adds `commonLints`, the default rules, which a plugin registers next to its own.
+* Adds `runFixCommand`, `LintFixer` and `FixReport` in `package:fiber_lint/fixer.dart`, the engine of the fix command of a plugin, which applies the quick fixes of the rules to a whole package or to some of its files, adds every `const` the code can take with `dart fix`, then formats the files changed.
+* Adds `CommonLintsException` and `CommonLintsErrorCode`, thrown by the fix when `dart analyze` fails (`analysisFailed`), a file to fix does not exist (`targetNotFound`) or `dart fix` fails (`dartFixFailed`).
+* Reports with `prefer_arrow_body` a function, a method or a callback whose block does only one thing, with a quick fix that writes the body with `=>`. A block with a comment and a body that returns a Flutter widget are left alone.
+* Reports with `named_parameters_from_two` a function with two positional parameters or more. Overrides, operators, `external` functions and functions that Dart calls itself, such as a `Comparator`, keep their positional parameters.
+* Reports with `positional_callback_parameters` a named parameter in a `Function` type, a function `typedef` or a function-typed parameter.
+* Reports with `unused_callback_parameter` a callback parameter that is never read and not named `_`, with a quick fix that renames it `_`.
+* Reports with `extension_name_suffix` a public extension whose name does not end with `Extension`, with a quick fix that renames it and its uses in the same file.
+* Reports with `boolean_name_is` a boolean not named with `is` in the affirmative, as `isEnabled`: a field, a variable, a getter or a parameter of type `bool`, or one that holds a boolean that changes, as `Observable<bool>`, `Observable<bool?>`, `ObservableBoolean`, `PreferenceBoolean`, `ValueNotifier<bool>` or `Stream<bool>`. A negative name, as `isNotReady` or `isDisabled`, is reported too, `isNotEmpty` aside. Overrides, `external` members, setter and closure parameters, Pigeon files and the fields of `@Json`, `@Table`, `@DatabaseView` and `@Job` classes are left alone. The quick fix of the editor puts `is` first in the declaration and its uses in the same file.
+* Reports with `fields_first` a field below a constructor or a method, with a quick fix that moves the fields up with their comments. A service, marked `@Service()` or extending `ServiceImpl`, is left to the rule that orders its members.
+* Reports with `guard_on_one_line` an `if` whose block only holds a `return`, a `continue` or a `break` and that holds within 120 columns, with a quick fix that writes it on one line.
+* Reports with `no_blank_line_between_fields` a blank line between two fields of a class or two values of an enum that no comment sets apart, with a quick fix that removes it.
+* Reports with `single_value_holder` an enum with one value, or a class that only holds one constant.
+* Reports with `parity_missing_prop` a field of a `Parity` class that its `props` leaves out, and with `parity_unknown_prop` a prop that is not a field, is given twice, is under another name or is marked `@ParityIgnore()`. Both offer a quick fix that writes `props` again from the fields.
+* Reports with `use_log` a call or a tear-off of `print`, `log` of `dart:developer`, `debugPrint`, `debugPrintSynchronously` and `debugPrintThrottled`, outside the `bin/` and `tool/` folders of a package.
+* Reports with `import_through_umbrella` an import or an export, conditional ones included, of a package inside Fiber that a project reaches through its umbrella packages.
+* Reports with `no_fiber_ignore` an `// ignore:` or `// ignore_for_file:` comment that silences a Fiber rule or `type=lint`, with a quick fix that removes the code from the comment.
+* Skips the generated `*.g.dart` files in every rule.
+* Writes `guard_on_one_line` for a page width of 120 columns, the width `dart format` uses in a Fiber project.

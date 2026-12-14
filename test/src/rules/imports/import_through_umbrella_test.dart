@@ -1,0 +1,173 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
+import 'package:fiber_lint/src/rules/imports/import_through_umbrella.dart';
+import 'package:test_reflective_loader/test_reflective_loader.dart';
+
+void main() {
+  defineReflectiveSuite(() {
+    defineReflectiveTests(ImportThroughUmbrellaTest);
+  });
+}
+
+@reflectiveTest
+final class ImportThroughUmbrellaTest extends AnalysisRuleTest {
+  @override
+  void setUp() {
+    rule = ImportThroughUmbrella();
+    newPackage('fiber_log').addFile('lib/log.dart', 'const int log = 1;\n');
+    newPackage('fiber_log_extra').addFile('lib/extra.dart', 'const int extra = 1;\n');
+    newPackage('fiber_services')
+      ..addFile('lib/fiber_services.dart', 'const int services = 1;\n')
+      ..addFile('lib/src/preferences/preferences.dart', 'const int preferences = 1;\n');
+    newPackage('fiber_network_media_foundation').addFile('lib/network_media_foundation.dart', 'const int media = 1;\n');
+    newPackage('fiber_analytika_foundation').addFile('lib/analytika_foundation.dart', 'const int daos = 1;\n');
+    super.setUp();
+  }
+
+  Future<void> _assertUri({required String code, required String uri}) =>
+      assertDiagnostics(code, [lint(code.indexOf(uri), uri.length)]);
+
+  Future<void> test_importOfAnInnerPackage() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_log/log.dart';
+
+const int value = log;
+''';
+
+    // Assert
+    await _assertUri(code: code, uri: "'package:fiber_log/log.dart'");
+  }
+
+  Future<void> test_importOfADataPackage() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_network_media_foundation/network_media_foundation.dart';
+
+const int value = media;
+''';
+
+    // Assert
+    await _assertUri(code: code, uri: "'package:fiber_network_media_foundation/network_media_foundation.dart'");
+  }
+
+  Future<void> test_exportOfAnInnerPackage() async {
+    // Arrange
+    const code = "export 'package:fiber_log/log.dart';\n";
+
+    // Assert
+    await _assertUri(code: code, uri: "'package:fiber_log/log.dart'");
+  }
+
+  Future<void> test_sourcesOfTheUmbrellaAreNotAnInnerPackage() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_services/src/preferences/preferences.dart';
+
+const int value = preferences;
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_importOfTheUmbrella() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_services/fiber_services.dart';
+
+const int value = services;
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_generatedFile() async {
+    // Arrange
+    final file = newFile(
+      '$testPackageLibPath/services.g.dart',
+      "import 'package:fiber_log/log.dart';\n\nconst int value = log;\n",
+    );
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_conditionalImportOfAnInnerPackage() async {
+    // Arrange
+    newFile('$testPackageLibPath/stub.dart', 'const int log = 0;\n');
+    const code = """
+import 'stub.dart' if (dart.library.io) 'package:fiber_log/log.dart';
+
+const int value = log;
+""";
+
+    // Assert
+    await _assertUri(code: code, uri: "'package:fiber_log/log.dart'");
+  }
+
+  Future<void> test_prefixedImportOfAnInnerPackage() async {
+    // Arrange
+    const code = """
+import 'package:fiber_log/log.dart' as logs;
+
+const int value = logs.log;
+""";
+
+    // Assert
+    await _assertUri(code: code, uri: "'package:fiber_log/log.dart'");
+  }
+
+  Future<void> test_importOfTheDataOfAnalytika() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_analytika_foundation/analytika_foundation.dart';
+
+const int value = daos;
+''';
+
+    // Assert
+    await _assertUri(code: code, uri: "'package:fiber_analytika_foundation/analytika_foundation.dart'");
+  }
+
+  Future<void> test_packageWhoseNameStartsLikeAnInnerOne() async {
+    // Arrange
+    const code = """
+import 'package:fiber_log_extra/extra.dart';
+
+const int value = extra;
+""";
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+}

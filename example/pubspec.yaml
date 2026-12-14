@@ -1,0 +1,14 @@
+name: lint_example
+description: An analyzer plugin that registers the default rules, and the command that fixes them.
+publish_to: none
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+
+dependencies:
+  analysis_server_plugin: ^0.3.26
+  fiber_lint:
+    path: ../
+
+dev_dependencies:
+  test: ^1.26.0
