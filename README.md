@@ -1,21 +1,40 @@
-# fiber_lint
+<h1 align="center">fiber_lint</h1>
 
-[![pub package](https://img.shields.io/pub/v/fiber_lint.svg)](https://pub.dev/packages/fiber_lint)
-[![CI](https://github.com/d-fiber/fiber_lint/actions/workflows/ci.yml/badge.svg)](https://github.com/d-fiber/fiber_lint/actions/workflows/ci.yml)
+<p align="center">
+  <strong>The default lint rules of Fiber projects, with their quick fixes and a command that applies them.</strong>
+</p>
 
-The default lint rules of Fiber projects.
+<p align="center">
+  <a href="https://pub.dev/packages/fiber_lint"><img src="https://img.shields.io/pub/v/fiber_lint.svg" alt="pub version"></a>
+  <a href="https://github.com/d-fiber/fiber_lint/actions/workflows/ci.yml"><img src="https://github.com/d-fiber/fiber_lint/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://pub.dev/packages/fiber_lint/score"><img src="https://img.shields.io/pub/points/fiber_lint" alt="pub points"></a>
+  <a href="https://github.com/d-fiber/fiber_lint/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-proprietary-lightgrey.svg" alt="License"></a>
+</p>
 
-A package turns its analyzer plugin on to get the rules, or a plugin of its own registers them, with their quick fixes, next to its own rules. Its fix command applies those quick fixes to a whole package. The package is pure Dart, as the analysis server needs to compile a plugin.
+<p align="center">
+  <a href="https://pub.dev/documentation/fiber_lint/latest/">API reference</a> |
+  <a href="https://github.com/d-fiber/fiber_lint/blob/main/example/bin/main.dart">Example</a> |
+  <a href="https://github.com/d-fiber/fiber_lint/blob/main/CHANGELOG.md">Changelog</a>
+</p>
+
+A package turns the analyzer plugin on to get the rules, or a plugin of its own registers them next to its own rules. The package is pure Dart, as the analysis server needs to compile a plugin.
+
+## Features
+
+- **One line to turn on.** The plugin runs in `dart analyze` and in the editor, with no plugin of your own to write.
+- **Quick fixes.** Many rules come with a fix your editor applies, such as renaming a boolean with `is` or writing a body with `=>`.
+- **A fix command.** `dart run fiber_lint:fix` applies the quick fixes to a whole package, or to some of its files, then formats what it changed.
+- **Reusable.** `commonLints` registers the same rules in a plugin of your own, and `runFixCommand` gives that plugin its fix command.
 
 ## Installation
 
 ```sh
-dart pub add fiber_lint
+dart pub add dev:fiber_lint
 ```
 
-## Usage
+The fix command needs the package in `dev_dependencies`. A plugin of your own takes it in `dependencies` instead, with `dart pub add fiber_lint`.
 
-### As the plugin of a package
+## Quick start
 
 Turn the plugin on in the `analysis_options.yaml` of the package:
 
@@ -31,21 +50,17 @@ final class Settings {
   Settings();
 
   final bool enabled = true;
-  final int fontSize = 14;
 }
 ```
 
 ```text
 warning - lib/settings.dart:4:14 - 'enabled' is a field, so it comes before the constructors and the methods. Move it to the top of the class. - fields_first
 warning - lib/settings.dart:4:14 - The boolean 'enabled' is not named with 'is' in the affirmative. Name it with 'is' first, such as 'isEnabled', and rename its uses in other files with your editor. - boolean_name_is
-warning - lib/settings.dart:5:13 - 'fontSize' is a field, so it comes before the constructors and the methods. Move it to the top of the class. - fields_first
 ```
 
-With `fiber_lint` in the `dev_dependencies` of the package, `dart run fiber_lint:fix` applies the quick fixes to the whole package, and `dart run fiber_lint:fix lib/settings.dart` to some of its files.
+`dart run fiber_lint:fix` then applies the quick fixes to the whole package, and `dart run fiber_lint:fix lib/settings.dart` to some of its files.
 
-Turn on either this plugin or a plugin that registers `commonLints` next to its own rules, never both: each common rule would be reported twice.
-
-### In a plugin of your own
+## In a plugin of your own
 
 ```dart
 import 'package:analysis_server_plugin/plugin.dart';
@@ -63,6 +78,14 @@ final class ExamplePlugin extends Plugin {
 }
 ```
 
-`package:fiber_lint/fixer.dart` gives the plugin a fix command with `runFixCommand`. See [`example/bin/main.dart`](https://github.com/d-fiber/fiber_lint/blob/main/example/bin/main.dart) for the list of the rules and the fix command.
+Turn on either this plugin or a plugin that registers `commonLints`, never both: each common rule would be reported twice.
 
-The changes are in [CHANGELOG.md](https://github.com/d-fiber/fiber_lint/blob/main/CHANGELOG.md).
+## Documentation
+
+- [API reference](https://pub.dev/documentation/fiber_lint/latest/) for `Lint`, `commonLints` and `package:fiber_lint/fixer.dart`.
+- [Example](https://github.com/d-fiber/fiber_lint/blob/main/example/bin/main.dart) for the list of the rules and the fix command.
+- [Changelog](https://github.com/d-fiber/fiber_lint/blob/main/CHANGELOG.md) for every rule and the changes of each version.
+
+## License
+
+Copyright (C) 2026 Fiber. All rights reserved. The terms are in [LICENSE](https://github.com/d-fiber/fiber_lint/blob/main/LICENSE).
