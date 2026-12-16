@@ -1,3 +1,7 @@
+## 1.0.2
+
+* Requires `analysis_server_plugin` 0.3.27, `analyzer` 14.8.0, `analyzer_plugin` 0.14.21 and `meta` 1.19.0 or later, their latest versions.
+
 ## 1.0.1
 
 * Adds the analyzer plugin of the package, in `lib/main.dart`: a package turns it on with `fiber_lint` under `plugins:` of its `analysis_options.yaml`, and gets the default rules without writing a plugin of its own.
