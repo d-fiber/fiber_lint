@@ -1,3 +1,10 @@
+## 1.0.1
+
+* Adds the analyzer plugin of the package, in `lib/main.dart`: a package turns it on with `fiber_lint` under `plugins:` of its `analysis_options.yaml`, and gets the default rules without writing a plugin of its own.
+* Adds the `fix` command, `dart run fiber_lint:fix`, which applies the quick fixes of the default rules to a package or to some of its files.
+* Reports with `import_through_umbrella` the imports of `fiber_analytika`, `fiber_app_analytika`, `fiber_services_analytika`, `fiber_network_media`, `fiber_app_network_media` and `fiber_services_network_media`, the names these packages have on pub.dev, in place of their former names.
+* Writes the correction of `import_through_umbrella` without naming an umbrella package: it asks for the umbrella package of the project.
+
 ## 1.0.0
 
 * Adds `Lint`, a rule and its quick fixes registered together, with `isOptIn` for a rule that stays off until `diagnostics:` of the plugin turns it on, and `FixFactory`, the constructor of a quick fix.

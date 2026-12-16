@@ -72,7 +72,8 @@ final class Button {
 
   Future<void> test_functionTypedParameter() async {
     // Arrange
-    const code = 'void run(void each({required int index})) {}\n';
+    // The latest language versions refuse this syntax, which a library written for an older one still uses.
+    const code = '// @dart = 3.12\nvoid run(void each({required int index})) {}\n';
 
     // Assert
     await _assertList(code: code, list: '({required int index})');
