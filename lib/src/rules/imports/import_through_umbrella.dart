@@ -37,20 +37,20 @@ import 'package:analyzer/error/error.dart';
 /// The packages inside Fiber, which a project reaches through its umbrella
 /// packages only.
 const List<String> fiberInnerPackages = <String>[
-  'fiber_analytika_app',
-  'fiber_analytika_foundation',
-  'fiber_analytika_services',
+  'fiber_analytika',
+  'fiber_app_analytika',
+  'fiber_app_network_media',
   'fiber_database',
   'fiber_database_devtools',
   'fiber_env',
   'fiber_json',
   'fiber_lint',
   'fiber_log',
-  'fiber_network_media_app',
-  'fiber_network_media_foundation',
-  'fiber_network_media_services',
+  'fiber_network_media',
   'fiber_observable',
   'fiber_parity',
+  'fiber_services_analytika',
+  'fiber_services_network_media',
 ];
 
 /// A warning on an import or an export of a package inside Fiber, such as
@@ -67,9 +67,7 @@ final class ImportThroughUmbrella extends AnalysisRule {
   static const LintCode code = LintCode(
     'import_through_umbrella',
     '{0} is a package inside Fiber, which a project does not import.',
-    correctionMessage:
-        "Import 'package:fiber_app/fiber_app.dart' in the app, or "
-        "'package:fiber_services/fiber_services.dart' in the services.",
+    correctionMessage: 'Import the umbrella package of the project, which exports what it may use of {0}.',
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -78,8 +76,8 @@ final class ImportThroughUmbrella extends AnalysisRule {
     : super(
         name: 'import_through_umbrella',
         description:
-            'The packages inside Fiber are imported through fiber_app and '
-            'fiber_services.',
+            'The packages inside Fiber are imported through the umbrella '
+            'packages of the project.',
       );
 
   @override
