@@ -2,6 +2,7 @@
 
 * Leaves alone with `named_parameters_from_two` the constructor of a `@Service` class, which the builder of fiber_services calls with the dependencies in order.
 * Writes in the correction of `named_parameters_from_two` and of `single_parameter_positional` the function reported, with its parameters named or positional, as `move({required String task, int index = 0})` or `close(bool isForced)`, rather than the same example every time.
+* Keeps reporting with `boolean_name_is` a boolean preference, `PreferenceBoolean` or `PreferenceBooleanOrNull`, named without `is`: `_autoSync` becomes `_isAutoSyncOn`, as any boolean that changes.
 
 ## 1.2.3
 

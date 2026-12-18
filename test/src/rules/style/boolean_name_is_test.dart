@@ -228,6 +228,47 @@ abstract class Sync {
     ]);
   }
 
+  Future<void> test_booleanPreferences() async {
+    // Arrange
+    const code = '''
+abstract class Observable<T> {
+  T get value;
+}
+
+abstract base class Preference<T> implements Observable<T> {}
+
+abstract base class PreferenceNullable<T extends Object> extends Preference<T?> {}
+
+final class PreferenceBoolean extends Preference<bool> {
+  @override
+  bool get value => false;
+}
+
+final class PreferenceBooleanOrNull extends PreferenceNullable<bool> {
+  @override
+  bool? get value => null;
+}
+
+final class PreferenceInt extends Preference<int> {
+  @override
+  int get value => 0;
+}
+
+final PreferenceBoolean _autoSync = PreferenceBoolean();
+final PreferenceBooleanOrNull _consent = PreferenceBooleanOrNull();
+final PreferenceBoolean _isAutoSyncOn = PreferenceBoolean();
+final PreferenceInt _launches = PreferenceInt();
+
+void read() => print([_autoSync, _consent, _isAutoSyncOn, _launches]);
+''';
+
+    // Assert
+    await assertDiagnostics(code, [
+      _at(code: code, name: '_autoSync'),
+      _at(code: code, name: '_consent'),
+    ]);
+  }
+
   Future<void> test_negative() async {
     // Arrange
     const code = '''
