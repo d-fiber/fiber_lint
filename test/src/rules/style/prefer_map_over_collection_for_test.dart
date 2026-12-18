@@ -102,7 +102,7 @@ List<Download> pauseAll(List<Download> downloads) => <Download>[
     expect(fixed, 'List<Object> titles(List<String> names) => names.map<Object>((name) => name).toList();\n');
   }
 
-  Future<void> test_iterableInParenthesesAndTypedVariable() async {
+  Future<void> test_typedVariableGivesAnUntypedParameter() async {
     // Arrange
     const code = 'List<int> lengths(List<String>? names) => [for (final String name in names ?? []) name.length];\n';
 
@@ -110,10 +110,7 @@ List<Download> pauseAll(List<Download> downloads) => <Download>[
     final fixed = await _fixed(code, literal: '[for (final String name in names ?? []) name.length]');
 
     // Assert
-    expect(
-      fixed,
-      'List<int> lengths(List<String>? names) => (names ?? []).map((String name) => name.length).toList();\n',
-    );
+    expect(fixed, 'List<int> lengths(List<String>? names) => (names ?? []).map((name) => name.length).toList();\n');
   }
 
   Future<void> test_moreThanAMap() async {

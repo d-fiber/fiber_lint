@@ -1,3 +1,10 @@
+## 1.2.5
+
+* Reports with `named_parameters_from_two` every function with two parameters or more of which one is positional, as `void insert(String task, {required int index})`, and no longer only those with two positional ones. Its message counts them: `'insert' takes 2 parameters, 1 of them positional.`
+* Adds the quick fix of `named_parameters_from_two`: it writes the positional parameters named, `required` when they were required, with the overrides and the `super.` parameters that follow them, and labels their arguments in every call of the package. It is not offered when an override gives a parameter another name.
+* Writes the function of the fix of `prefer_map_over_collection_for` without a type on its parameter, `(name) => name.length`, as `avoid_types_on_closure_parameters` asks, even when the variable of the `for` had one.
+* Leaves alone with `prefer_arrow_body` a `listenTo` method that cancels its subscription, resets it and listens again in three statements: only a block of one statement becomes an arrow.
+
 ## 1.2.4
 
 * Leaves alone with `named_parameters_from_two` the constructor of a `@Service` class, which the builder of fiber_services calls with the dependencies in order.
