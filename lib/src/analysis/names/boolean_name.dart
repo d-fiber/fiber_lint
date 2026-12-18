@@ -67,6 +67,30 @@ final class BooleanName {
     'Unsupported': 'Supported',
   };
 
+  /// The words that already say how a boolean reads, as `canRetry` or
+  /// `hasError`: `is` in front of them gives no English, as `isCanRetry`,
+  /// so no name is suggested, and the name is chosen by hand, as
+  /// `isRetryAllowed`.
+  static const List<String> modals = <String>[
+    'can',
+    'could',
+    'did',
+    'does',
+    'had',
+    'has',
+    'have',
+    'may',
+    'might',
+    'must',
+    'needs',
+    'shall',
+    'should',
+    'was',
+    'were',
+    'will',
+    'would',
+  ];
+
   /// The negative names that Dart itself gives, as `isNotEmpty` on its
   /// collections and strings, kept on a type that answers the same
   /// question.
@@ -91,9 +115,12 @@ final class BooleanName {
   bool get isNegative => _negation(_prefixed) != null;
 
   /// [name] with `is` first, as `isEnabled` for `enabled`, or `null` when
-  /// [name] already starts with `is`, or when that name is negative, as
-  /// `isDisabled`.
-  String? get renamed => _isPrefixed || isNegative ? null : _prefixed;
+  /// [name] already starts with `is`, when that name is negative, as
+  /// `isDisabled`, or when [name] starts with a modal, as `canRetry`.
+  String? get renamed => _isPrefixed || isNegative || isModal ? null : _prefixed;
+
+  /// Whether [name] starts with a word of [modals], as `canRetry`.
+  bool get isModal => modals.any((word) => _startsWithWord(text: _bare, word: word, isWholeTextAllowed: true));
 
   /// The name to suggest: [renamed], or the affirmative of a negative name,
   /// as `isReady` for `isNotReady` and `isEnabled` for `disabled`, or `null`

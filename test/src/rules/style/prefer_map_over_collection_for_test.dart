@@ -232,16 +232,10 @@ List<int> added(List<int> all) => [for (final value in all) counter.add(value)];
     expect(fixed, contains('=> all.map((value) => counter.add(value)).toList();'));
   }
 
-  Future<void> test_lambdaKeptForAGenericFunctionAndAConstructor() async {
+  Future<void> test_tearOffOfAGenericFunction() async {
     // Arrange
     const code = '''
 T same<T>(T value) => value;
-
-final class Box {
-  const Box(this.value);
-
-  final int value;
-}
 
 List<int> kept(List<int> all) => [for (final value in all) same(value)];
 ''';
@@ -250,6 +244,48 @@ List<int> kept(List<int> all) => [for (final value in all) same(value)];
     final fixed = await _fixed(code, literal: '[for (final value in all) same(value)]');
 
     // Assert
-    expect(fixed, contains('=> all.map((value) => same(value)).toList();'));
+    expect(fixed, contains('=> all.map(same).toList();'));
+  }
+
+  Future<void> test_tearOffOfConstructors() async {
+    // Arrange
+    const code = '''
+final class Box {
+  const Box(this.value);
+
+  const Box.named(this.value);
+
+  final int value;
+}
+
+List<Box> boxes(List<int> all) => [for (final value in all) Box(value)];
+''';
+
+    // Act
+    final fixed = await _fixed(code, literal: '[for (final value in all) Box(value)]');
+
+    // Assert
+    expect(fixed, contains('=> all.map(Box.new).toList();'));
+  }
+
+  Future<void> test_tearOffOfANamedConstructorAndAConstKept() async {
+    // Arrange
+    const code = '''
+final class Box {
+  const Box(this.value);
+
+  const Box.named(this.value);
+
+  final int value;
+}
+
+List<Box> named(List<int> all) => [for (final value in all) Box.named(value)];
+''';
+
+    // Act
+    final fixed = await _fixed(code, literal: '[for (final value in all) Box.named(value)]');
+
+    // Assert
+    expect(fixed, contains('=> all.map(Box.named).toList();'));
   }
 }

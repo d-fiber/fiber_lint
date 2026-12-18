@@ -52,6 +52,17 @@ void main() {
       expect(misnamed, isEmpty);
     });
 
+    test('suggests no name for a modal, which is renamed by hand', () {
+      // Arrange
+      const names = <String>['canRetry', '_hasError', 'shouldSync', 'will', 'canvasShown', 'hasty'];
+
+      // Act
+      final renamed = names.map((name) => BooleanName(name).renamed);
+
+      // Assert
+      expect(renamed, <String?>[null, null, null, null, 'isCanvasShown', 'isHasty']);
+    });
+
     test('puts is first in a name without it', () {
       // Arrange
       const names = <String>['enabled', '_loading', 'isolated', 'is', 'isEnabled'];

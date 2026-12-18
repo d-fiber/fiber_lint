@@ -87,30 +87,42 @@ final class WriteMap extends ResolvedCorrectionProducer {
   }
 
   /// The function that [mapping] calls on each element, as `_isRunning` for
-  /// `_isRunning(download)`, which `map` takes as it is; `null` when the
-  /// body does more, or when naming the function could change what it
-  /// calls, as `unnecessary_lambdas` sees it: a target that is not final,
-  /// a `?.` or a cascade, a generic function, a constructor, a getter or a
-  /// callable object.
+  /// `_isRunning(download)` or `Download.new` for `Download(id)`, which
+  /// `map` takes as it is; `null` when the body does more, or when naming
+  /// the function could change what it calls.
+  ///
+  /// It follows `unnecessary_lambdas`, so the fix leaves nothing that the
+  /// lint would report: a function, a method, generic or not, and a
+  /// constructor not written `const` are named, but not a method of a
+  /// target that is not final, a `?.`, a cascade or a callable object.
   String? _tearOff(CollectionFor mapping) {
     final body = mapping.body;
-    if (body is! MethodInvocation || body.typeArguments != null || body.isNullAware || body.isCascaded) return null;
-    final arguments = body.argumentList.arguments;
-    final variable = mapping.variable.declaredFragment?.element;
-    if (arguments.length != 1 || variable == null) return null;
-    final argument = arguments.single;
-    if (argument is! SimpleIdentifier || argument.element != variable) return null;
-    final typeParameters = switch (body.methodName.element) {
-      TopLevelFunctionElement(:final typeParameters) => typeParameters,
-      LocalFunctionElement(:final typeParameters) => typeParameters,
-      MethodElement(:final typeParameters) => typeParameters,
-      _ => null,
-    };
-    if (typeParameters == null || typeParameters.isNotEmpty) return null;
-    final target = body.target;
-    if (target != null && !_isStable(target)) return null;
     final content = unitResult.content;
-    return content.substring(body.offset, body.methodName.end);
+    final variable = mapping.variable.declaredFragment?.element;
+    if (variable == null) return null;
+    bool passesTheElement(ArgumentList list) {
+      final arguments = list.arguments;
+      return arguments.length == 1 &&
+          arguments.single is SimpleIdentifier &&
+          (arguments.single as SimpleIdentifier).element == variable;
+    }
+
+    switch (body) {
+      case InstanceCreationExpression(:final constructorName, :final argumentList, :final keyword):
+        if (keyword?.lexeme == 'const' || !passesTheElement(argumentList)) return null;
+        final written = content.substring(constructorName.offset, constructorName.end);
+        return constructorName.name == null ? '$written.new' : written;
+      case MethodInvocation(:final argumentList, :final target, :final methodName, :final typeArguments):
+        if (body.isNullAware || body.isCascaded || !passesTheElement(argumentList)) return null;
+        final isFunction = switch (methodName.element) {
+          TopLevelFunctionElement() || LocalFunctionElement() || MethodElement() => true,
+          _ => false,
+        };
+        if (!isFunction || (target != null && !_isStable(target))) return null;
+        return content.substring(body.offset, typeArguments?.end ?? methodName.end);
+      default:
+        return null;
+    }
   }
 
   /// Whether [target] names the same object each time it is read: a class,
