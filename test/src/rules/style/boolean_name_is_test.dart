@@ -263,10 +263,7 @@ void read() => print([_autoSync, _consent, _isAutoSyncOn, _launches]);
 ''';
 
     // Assert
-    await assertDiagnostics(code, [
-      _at(code: code, name: '_autoSync'),
-      _at(code: code, name: '_consent'),
-    ]);
+    await assertDiagnostics(code, [_at(code: code, name: '_autoSync'), _at(code: code, name: '_consent')]);
   }
 
   Future<void> test_negative() async {
