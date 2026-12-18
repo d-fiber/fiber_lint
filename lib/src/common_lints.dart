@@ -36,6 +36,7 @@ import 'package:fiber_lint/src/fixes/style/remove_blank_line.dart';
 import 'package:fiber_lint/src/fixes/style/rename_boolean.dart';
 import 'package:fiber_lint/src/fixes/style/rename_to_wildcard.dart';
 import 'package:fiber_lint/src/fixes/style/write_guard_on_one_line.dart';
+import 'package:fiber_lint/src/fixes/style/write_parameter_positional.dart';
 import 'package:fiber_lint/src/lint.dart';
 import 'package:fiber_lint/src/rules/comments/no_fiber_ignore.dart';
 import 'package:fiber_lint/src/rules/imports/import_through_umbrella.dart';
@@ -50,7 +51,9 @@ import 'package:fiber_lint/src/rules/style/named_parameters_from_two.dart';
 import 'package:fiber_lint/src/rules/style/no_blank_line_between_fields.dart';
 import 'package:fiber_lint/src/rules/style/positional_callback_parameters.dart';
 import 'package:fiber_lint/src/rules/style/prefer_arrow_body.dart';
+import 'package:fiber_lint/src/rules/style/single_parameter_positional.dart';
 import 'package:fiber_lint/src/rules/style/unused_callback_parameter.dart';
+import 'package:fiber_lint/src/rules/types/no_records.dart';
 import 'package:fiber_lint/src/rules/types/single_value_holder.dart';
 
 /// The default rules, which every plugin built on this package registers
@@ -60,11 +63,13 @@ import 'package:fiber_lint/src/rules/types/single_value_holder.dart';
 final List<Lint> commonLints = <Lint>[
   Lint(rule: PreferArrowBody(), fixes: <FixFactory>[ConvertToArrowBody.new]),
   Lint(rule: NamedParametersFromTwo()),
+  Lint(rule: SingleParameterPositional(), fixes: <FixFactory>[WriteParameterPositional.new]),
   Lint(rule: PositionalCallbackParameters()),
   Lint(rule: UseLog()),
   Lint(rule: FieldsFirst(), fixes: <FixFactory>[MoveFieldsFirst.new]),
   Lint(rule: ImportThroughUmbrella()),
   Lint(rule: SingleValueHolder()),
+  Lint(rule: NoRecords()),
   Lint(rule: GuardOnOneLine(), fixes: <FixFactory>[WriteGuardOnOneLine.new]),
   Lint(rule: NoBlankLineBetweenFields(), fixes: <FixFactory>[RemoveBlankLine.new]),
   Lint(rule: ExtensionNameSuffix(), fixes: <FixFactory>[AddExtensionSuffix.new]),
