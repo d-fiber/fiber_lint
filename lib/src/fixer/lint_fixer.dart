@@ -69,8 +69,9 @@ import 'package:path/path.dart' as p;
 /// ```
 final class LintFixer {
   /// The most passes over the package, so that a fix that keeps finding
-  /// work cannot loop.
-  static const int maxPasses = 10;
+  /// work cannot loop. The passes stop before, at the first one that
+  /// applies nothing.
+  static const int maxPasses = 100;
 
   /// The root of the package.
   final Directory directory;

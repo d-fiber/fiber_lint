@@ -47,6 +47,35 @@ void main() {
     expect(touches, <bool>[true, false, true]);
   });
 
+  test('two insertions of indented members at the same place do not touch', () {
+    // Arrange
+    FileFix insertion(String text) =>
+        FileFix(code: 'rule', path: '/a.dart', edits: <SourceEdit>[SourceEdit(10, 0, text)]);
+    final member = insertion('\n  void first() {}\n');
+
+    // Act
+    final touches = <bool>[
+      member.touches(insertion('\n  void second() {}\n')),
+      member.touches(insertion('\nextension on A {}\n')),
+      insertion('class A {}\n').touches(insertion('class B {}\n')),
+    ];
+
+    // Assert
+    expect(touches, <bool>[false, true, true]);
+  });
+
+  test('insertions at the same place keep the order of their fixes', () {
+    // Arrange
+    FileFix insertion(String text) =>
+        FileFix(code: 'rule', path: '/a.dart', edits: <SourceEdit>[SourceEdit(1, 0, text)]);
+
+    // Act
+    final text = FileFix.apply(content: '{}', fixes: <FileFix>[insertion('  a;'), insertion('  b;')]);
+
+    // Assert
+    expect(text, '{  a;  b;}');
+  });
+
   test('edits of two files never touch', () {
     // Arrange
     final first = _fix(offset: 0, length: 5);
