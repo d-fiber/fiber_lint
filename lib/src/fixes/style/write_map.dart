@@ -74,9 +74,7 @@ final class WriteMap extends ResolvedCorrectionProducer {
     final iterable = mapping.iterable;
     final target = iterable.precedence < Precedence.postfix ? '(${source(iterable)})' : source(iterable);
     final variable = mapping.variable;
-    final parameter = variable.type == null
-        ? variable.name.lexeme
-        : '${source(variable.type!)} ${variable.name.lexeme}';
+    final parameter = variable.name.lexeme;
     final typeArgument = _typeArgument(literal: literal, body: mapping.body);
     final end = mapping.isSet ? 'toSet' : 'toList';
     final function = _tearOff(mapping) ?? '($parameter) => ${source(mapping.body)}';

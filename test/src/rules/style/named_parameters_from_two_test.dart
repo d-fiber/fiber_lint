@@ -28,8 +28,12 @@
 // in legal action.
 
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
+import 'package:fiber_lint/src/fixes/style/write_parameters_named.dart';
 import 'package:fiber_lint/src/rules/style/named_parameters_from_two.dart';
+import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
+
+import '../../../support/fix_runner.dart';
 
 void main() {
   defineReflectiveSuite(() {
@@ -96,11 +100,142 @@ class Point {
     const code = '''
 void move({required String task, required int index}) {}
 void remove(String task) {}
-void insert(String task, {required int index}) {}
 ''';
 
     // Assert
     await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_positionalNextToNamed() async {
+    // Arrange
+    const code = 'void insert(String task, {required int index}) {}\n';
+    const parameters = '(String task, {required int index})';
+
+    // Assert
+    await assertDiagnostics(code, [
+      lint(
+        code.indexOf(parameters),
+        parameters.length,
+        messageContainsAll: <Pattern>['2 parameters, 1 of them positional'],
+        correctionContains: 'insert({required String task, required int index})',
+      ),
+    ]);
+  }
+
+  Future<void> test_fixWritesTheDeclarationsAndTheCalls() async {
+    // Arrange
+    const code = '''
+abstract interface class Tasks {
+  void move(String task, int index);
+}
+
+final class TasksImpl implements Tasks {
+  @override
+  void move(String task, int index) {}
+}
+
+final class Slot {
+  final String task;
+  final int index;
+
+  const Slot(this.task, [this.index = 0]);
+}
+
+void run(Tasks tasks, TasksImpl impl) {
+  tasks.move('a', 1);
+  impl.move(
+    'b',
+    2,
+  );
+  print(const Slot('c'));
+}
+''';
+    await assertDiagnostics(code, [
+      lint(code.indexOf('(String task, int index);'), '(String task, int index)'.length),
+      lint(code.indexOf('(this.task, [this.index = 0])'), '(this.task, [this.index = 0])'.length),
+      lint(code.indexOf('(Tasks tasks, TasksImpl impl)'), '(Tasks tasks, TasksImpl impl)'.length),
+    ]);
+
+    // Act
+    final fixed = await FixRunner(result).fix(WriteParametersNamed.new);
+
+    // Assert
+    expect(fixed, contains('  void move({required String task, required int index});\n'));
+    expect(fixed, contains('  void move({required String task, required int index}) {}\n'));
+    expect(fixed, contains("  tasks.move(task: 'a', index: 1);\n"));
+    expect(fixed, contains("  impl.move(\n    task: 'b',\n    index: 2,\n  );\n"));
+  }
+
+  Future<void> test_fixKeepsTheDefaultValue() async {
+    // Arrange
+    const code = '''
+final class Slot {
+  final String task;
+  final int index;
+
+  const Slot(this.task, [this.index = 0]);
+}
+
+void run() => print(const Slot('c'));
+''';
+    await assertDiagnostics(code, [
+      lint(code.indexOf('(this.task, [this.index = 0])'), '(this.task, [this.index = 0])'.length),
+    ]);
+
+    // Act
+    final fixed = await FixRunner(result).fix(WriteParametersNamed.new);
+
+    // Assert
+    expect(fixed, contains('  const Slot({required this.task, this.index = 0});\n'));
+    expect(fixed, contains("print(const Slot(task: 'c'))"));
+  }
+
+  Future<void> test_fixFollowsSuperParameters() async {
+    // Arrange
+    const code = '''
+class Base {
+  final String task;
+  final int index;
+
+  Base(this.task, this.index);
+}
+
+class Child extends Base {
+  Child(super.task, super.index);
+}
+
+Child make() => Child('a', 1);
+''';
+    await assertDiagnostics(code, [lint(code.indexOf('(this.task, this.index)'), '(this.task, this.index)'.length)]);
+
+    // Act
+    final fixed = await FixRunner(result).fix(WriteParametersNamed.new);
+
+    // Assert
+    expect(fixed, contains('  Base({required this.task, required this.index});\n'));
+    expect(fixed, contains('  Child({required super.task, required super.index});\n'));
+    expect(fixed, contains("Child make() => Child(task: 'a', index: 1);\n"));
+  }
+
+  Future<void> test_fixIsNotOfferedWhenAnOverrideRenames() async {
+    // Arrange
+    const code = '''
+abstract interface class Tasks {
+  void move(String task, int index);
+}
+
+final class TasksImpl implements Tasks {
+  @override
+  void move(String item, int index) {}
+}
+''';
+    await assertDiagnostics(code, [lint(code.indexOf('(String task, int index)'), '(String task, int index)'.length)]);
+
+    // Act
+    final fixed = await FixRunner(result).fix(WriteParametersNamed.new);
+
+    // Assert
+    expect(fixed, code);
   }
 
   Future<void> test_override() async {

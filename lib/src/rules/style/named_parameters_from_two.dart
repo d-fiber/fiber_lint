@@ -37,9 +37,9 @@ import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 
-/// A warning on a function, a method or a constructor with two positional
-/// parameters or more: one parameter stays positional, from two on they are
-/// all named.
+/// A warning on a function, a method or a constructor with two parameters
+/// or more, one of them positional: one parameter stays positional, from
+/// two on they are all named.
 ///
 /// A call then says what each value is, and two values of the same type
 /// cannot be swapped by mistake.
@@ -53,6 +53,9 @@ import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 /// void move({required Task task, required int index}) {}
 /// move(task: task, index: 2);
 /// ```
+///
+/// A positional parameter next to named ones is reported too, as
+/// `void move(Task task, {required int index})`.
 ///
 /// A method that overrides another one keeps the parameters it inherits,
 /// an operator keeps those Dart gives it, and an `external` function keeps
@@ -71,14 +74,22 @@ import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 /// ```
 ///
 /// The constructor of a `@Service` class is left alone: the builder of
-/// fiber_services creates the service with its dependencies in order.
+/// fiber_services creates the service with its dependencies in order. A
+/// `super.` parameter follows the constructor it passes to, which is
+/// reported in its place.
+///
+/// The quick fix writes the parameters named, `required` when they were
+/// required, with the overrides and the `super.` parameters that follow
+/// them, then labels the arguments of every call, in every file of the
+/// package.
 final class NamedParametersFromTwo extends AnalysisRule {
-  /// The diagnostic: `{0}` is the function, `{1}` the number of positional
-  /// parameters, `{2}` the function with them named.
+  /// The diagnostic: `{0}` is the function, `{1}` the number of its
+  /// parameters, `{2}` the number of those that are positional, `{3}` the
+  /// function with them named.
   static const LintCode code = LintCode(
     'named_parameters_from_two',
-    "'{0}' takes {1} positional parameters.",
-    correctionMessage: 'Make them named: {2}.',
+    "'{0}' takes {1} parameters, {2} of them positional.",
+    correctionMessage: 'Make them named: {3}.',
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -157,9 +168,15 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void _check({required FormalParameterList? parameters, required String name}) {
     final path = context.currentUnit?.file.path ?? '';
     if (parameters == null || path.endsWith('.g.dart')) return;
-    final positional = parameters.parameters.where((parameter) => parameter.isPositional).length;
-    if (positional < 2) return;
-    rule.reportAtNode(parameters, arguments: <Object>[name, positional, '$name(${namedOf(parameters)})']);
+    final all = parameters.parameters;
+    final positional = all.where((parameter) => parameter.isPositional).toList();
+    if (all.length < 2 || positional.isEmpty || positional.any((parameter) => parameter is SuperFormalParameter)) {
+      return;
+    }
+    rule.reportAtNode(
+      parameters,
+      arguments: <Object>[name, all.length, positional.length, '$name(${namedOf(parameters)})'],
+    );
   }
 
   /// [parameters] written named, as `{required Task task, required int index}`.

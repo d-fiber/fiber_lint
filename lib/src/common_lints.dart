@@ -38,6 +38,7 @@ import 'package:fiber_lint/src/fixes/style/rename_to_wildcard.dart';
 import 'package:fiber_lint/src/fixes/style/write_guard_on_one_line.dart';
 import 'package:fiber_lint/src/fixes/style/write_map.dart';
 import 'package:fiber_lint/src/fixes/style/write_parameter_positional.dart';
+import 'package:fiber_lint/src/fixes/style/write_parameters_named.dart';
 import 'package:fiber_lint/src/lint.dart';
 import 'package:fiber_lint/src/rules/comments/no_fiber_ignore.dart';
 import 'package:fiber_lint/src/rules/imports/import_through_umbrella.dart';
@@ -65,7 +66,7 @@ import 'package:fiber_lint/src/rules/types/single_value_holder.dart';
 final List<Lint> commonLints = <Lint>[
   Lint(rule: PreferArrowBody(), fixes: <FixFactory>[ConvertToArrowBody.new]),
   Lint(rule: PreferMapOverCollectionFor(), fixes: <FixFactory>[WriteMap.new]),
-  Lint(rule: NamedParametersFromTwo()),
+  Lint(rule: NamedParametersFromTwo(), fixes: <FixFactory>[WriteParametersNamed.new]),
   Lint(rule: SingleParameterPositional(), fixes: <FixFactory>[WriteParameterPositional.new]),
   Lint(rule: PositionalCallbackParameters()),
   Lint(rule: UseLog()),

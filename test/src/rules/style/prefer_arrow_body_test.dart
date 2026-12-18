@@ -88,6 +88,32 @@ Widget title() {
     return assertDiagnostics(code, [lint(offset, end - offset, correctionContains: message)]);
   }
 
+  Future<void> test_listenerThatCancelsBeforeListeningAgain() async {
+    // Arrange
+    const code = '''
+import 'dart:async';
+
+final class Messages {
+  final Stream<int> _messages;
+  StreamSubscription<int>? _pendingSub;
+
+  Messages(this._messages);
+
+  void listenToMessages() {
+    _pendingSub?.cancel();
+    _pendingSub = null;
+
+    _pendingSub = _messages.listen(onMessages);
+  }
+
+  void onMessages(int message) {}
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
   Future<void> test_asyncFunctionThatAwaitsOneFuture() async {
     // Arrange
     const code =
