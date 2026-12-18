@@ -1,3 +1,7 @@
+## 1.2.1
+
+* Leaves alone with `single_parameter_positional` the methods of a `@LogMessages` class, whose generated code takes each value by name, and the functions of a Pigeon file, which describe a native API.
+
 ## 1.2.0
 
 * Reports with `prefer_map_over_collection_for` a list or a set literal whose only element is `for (final x in iterable) value`, with no `if`, spread, nested `for` or `await`: it is written `iterable.map((x) => value).toList()`, or `.toSet()`. The quick fix writes the `map`, with the type argument of the literal only when the values would give another type, and gives the function itself, as `.map(twice)`, when the body only calls it on the element and naming it cannot change the call.

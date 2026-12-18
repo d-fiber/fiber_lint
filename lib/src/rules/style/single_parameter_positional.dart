@@ -36,6 +36,7 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
+import 'package:fiber_lint/src/analysis/names/boolean_declaration.dart';
 
 /// A warning on a function, a method or a constructor whose only parameter
 /// is a required named one: a single parameter is positional.
@@ -78,7 +79,9 @@ import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 /// - a function that Dart calls itself, passed as a value in its library,
 ///   and a constructor that a factory redirects to;
 /// - the constructor of a `@Table`, a `@DatabaseView` or a `@NavigatorView`
-///   class, whose generated code sets the fields by name.
+///   class, whose generated code sets the fields by name, the methods of a
+///   `@LogMessages` class, whose generated code takes each value by name,
+///   and the functions of a Pigeon file, which describe a native API.
 ///
 /// The quick fix writes the parameter positional, with the overrides and
 /// the `super.` parameters that follow it, then removes the label of every
@@ -87,6 +90,10 @@ final class SingleParameterPositional extends AnalysisRule {
   /// The annotations of the classes whose generated code builds them with
   /// named parameters.
   static const List<String> namedBuildAnnotations = <String>['Table', 'DatabaseView', 'NavigatorView'];
+
+  /// The annotations of the classes whose generated code calls their
+  /// methods with named parameters, or implements them so.
+  static const List<String> namedCallAnnotations = <String>['LogMessages'];
 
   /// The diagnostic: `{0}` is the function, `{1}` its parameter.
   static const LintCode code = LintCode(
@@ -136,7 +143,12 @@ final class _Visitor extends SimpleAstVisitor<void> {
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
     final element = node.declaredFragment?.element;
-    if (node.externalKeyword != null || node.isOperator || node.isSetter || InheritedMember.overrides(element)) {
+    if (node.externalKeyword != null ||
+        node.isOperator ||
+        node.isSetter ||
+        InheritedMember.overrides(element) ||
+        (element != null &&
+            _isAnnotated(owner: element.enclosingElement, names: SingleParameterPositional.namedCallAnnotations))) {
       return;
     }
     _check(parameters: node.parameters, name: node.name.lexeme, function: element);
@@ -146,15 +158,20 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitConstructorDeclaration(ConstructorDeclaration node) {
     if (node.externalKeyword != null || node.redirectedConstructor != null) return;
     final element = node.declaredFragment?.element;
-    if (element == null || _isBuiltByName(element.enclosingElement)) return;
+    if (element == null ||
+        _isAnnotated(owner: element.enclosingElement, names: SingleParameterPositional.namedBuildAnnotations)) {
+      return;
+    }
     final type = node.typeName?.name ?? '';
     final name = node.name?.lexeme;
     _check(parameters: node.parameters, name: name == null ? type : '$type.$name', function: element);
   }
 
   void _check({required FormalParameterList? parameters, required String name, required ExecutableElement? function}) {
-    final path = context.currentUnit?.file.path ?? '';
+    final unit = context.currentUnit;
+    final path = unit?.file.path ?? '';
     if (parameters == null || function == null || path.endsWith('.g.dart')) return;
+    if (unit != null && BooleanDeclaration.isPigeonInput(unit.unit)) return;
     final all = parameters.parameters;
     if (all.length != 1) return;
     final parameter = all.single;
@@ -163,11 +180,12 @@ final class _Visitor extends SimpleAstVisitor<void> {
     rule.reportAtNode(parameters, arguments: <Object>[name, parameter.name?.lexeme ?? '']);
   }
 
-  /// Whether [owner] has an annotation whose generated code builds it with
-  /// named parameters.
-  static bool _isBuiltByName(Element owner) => owner.metadata.annotations.any((annotation) {
-    final element = annotation.element;
-    final name = element is ConstructorElement ? element.enclosingElement.name : element?.name;
-    return SingleParameterPositional.namedBuildAnnotations.contains(name);
-  });
+  /// Whether [owner] has one of the annotations [names].
+  static bool _isAnnotated({required Element? owner, required List<String> names}) =>
+      owner != null &&
+      owner.metadata.annotations.any((annotation) {
+        final element = annotation.element;
+        final name = element is ConstructorElement ? element.enclosingElement.name : element?.name;
+        return names.contains(name);
+      });
 }

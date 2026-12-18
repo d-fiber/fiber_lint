@@ -1,6 +1,6 @@
 name: fiber_lint
 description: The default lint rules of Fiber projects, with their quick fixes.
-version: 1.2.0
+version: 1.2.1
 repository: https://github.com/d-fiber/fiber_lint
 
 environment:

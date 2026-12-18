@@ -46,6 +46,7 @@ final class SingleParameterPositionalTest extends AnalysisRuleTest {
   @override
   void setUp() {
     rule = SingleParameterPositional();
+    newPackage('pigeon').addFile('lib/pigeon.dart', 'const int pigeon = 1;\n');
     super.setUp();
   }
 
@@ -213,6 +214,45 @@ class TaskView {
   const TaskView({required this.id});
 
   final int id;
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_logMessages() async {
+    // Arrange
+    const code = '''
+class LogMessages {
+  const LogMessages();
+}
+
+class InfoLog {
+  const InfoLog(this.message);
+
+  final String message;
+}
+
+@LogMessages()
+abstract class TasksLog {
+  @InfoLog('Loaded {count} tasks.')
+  void loaded({required int count});
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_pigeonFile() async {
+    // Arrange
+    const code = '''
+// ignore: unused_import
+import 'package:pigeon/pigeon.dart';
+
+abstract class BatteryApi {
+  int level({required int unit});
 }
 ''';
 
