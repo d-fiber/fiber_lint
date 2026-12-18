@@ -1,3 +1,7 @@
+## 1.2.0
+
+* Reports with `prefer_map_over_collection_for` a list or a set literal whose only element is `for (final x in iterable) value`, with no `if`, spread, nested `for` or `await`: it is written `iterable.map((x) => value).toList()`, or `.toSet()`. The quick fix writes the `map`, with the type argument of the literal only when the values would give another type, and gives the function itself, as `.map(twice)`, when the body only calls it on the element and naming it cannot change the call.
+
 ## 1.1.0
 
 * Reports with `single_parameter_positional` a function, a method or a constructor whose only parameter is a required named one, as `close({required bool isForced})`: it is written `close(bool isForced)`. An optional named parameter, as `{bool isForced = false}` or `{bool? isForced}`, stays named. Overrides, `super.` parameters, operators, setters, `external` functions, redirecting factories and the constructors they redirect to, functions passed as a value, and the constructors of `@Table`, `@DatabaseView` and `@NavigatorView` classes are left alone. The quick fix writes the parameter positional, with the overrides and the `super.` parameters that follow it, and removes the label of every call in the package.
