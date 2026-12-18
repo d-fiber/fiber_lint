@@ -1,3 +1,7 @@
+## 1.2.6
+
+* Follows fiber_log 2.0.0, whose annotation of a group of log messages is now `@Log`: `single_parameter_positional` leaves alone the methods of a `@Log` class, and still those of a `@LogMessages` class of fiber_log 1, and `use_log` names the `@Log` groups in its message.
+
 ## 1.2.5
 
 * Reports with `named_parameters_from_two` every function with two parameters or more of which one is positional, as `void insert(String task, {required int index})`, and no longer only those with two positional ones. Its message counts them: `'insert' takes 2 parameters, 1 of them positional.`

@@ -40,7 +40,7 @@ import 'package:analyzer/error/error.dart';
 /// An entry of log has a severity, a tag and data, stays on the device to
 /// be read later, and leaves nothing on the console of a release build.
 ///
-/// `log` writes only the messages of the `@LogMessages` groups, typed and
+/// `log` writes only the messages of the `@Log` groups, typed and
 /// generated, in an app and in a service alike.
 ///
 /// Bad, then good:
@@ -60,7 +60,7 @@ final class UseLog extends AnalysisRule {
     'use_log',
     '{0} writes to the console instead of the logs.',
     correctionMessage:
-        'Write it with log: a message of a @LogMessages group, such as '
+        'Write it with log: a message of a @Log group, such as '
         'log.tasks.saved().',
     severity: DiagnosticSeverity.WARNING,
   );

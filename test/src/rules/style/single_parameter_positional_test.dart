@@ -241,11 +241,11 @@ class TaskView {
     await assertNoDiagnostics(code);
   }
 
-  Future<void> test_logMessages() async {
+  Future<void> test_logGroups() async {
     // Arrange
     const code = '''
-class LogMessages {
-  const LogMessages();
+class Log {
+  const Log();
 }
 
 class InfoLog {
@@ -254,7 +254,7 @@ class InfoLog {
   final String message;
 }
 
-@LogMessages()
+@Log()
 abstract class TasksLog {
   @InfoLog('Loaded {count} tasks.')
   void loaded({required int count});
