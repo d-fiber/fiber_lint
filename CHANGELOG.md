@@ -1,3 +1,9 @@
+## 1.2.4
+
+* Leaves alone with `named_parameters_from_two` the constructor of a `@Service` class, which the builder of fiber_services calls with the dependencies in order.
+* Writes in the correction of `named_parameters_from_two` and of `single_parameter_positional` the function reported, with its parameters named or positional, as `move({required String task, int index = 0})` or `close(bool isForced)`, rather than the same example every time.
+* Keeps reporting with `boolean_name_is` a boolean preference, `PreferenceBoolean` or `PreferenceBooleanOrNull`, named without `is`: `_autoSync` becomes `_isAutoSyncOn`, as any boolean that changes.
+
 ## 1.2.3
 
 * Applies in one pass of the fix command the quick fixes that each write a member at the same place, such as several methods at the end of the same extension, one after the other, in the order of the fixes. Before, only one of them was applied per pass, and a file with more than ten of them needed the command again. Two insertions at the top level at the same place, such as two new classes, still wait for the next pass.
