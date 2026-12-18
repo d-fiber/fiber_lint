@@ -32,29 +32,31 @@ import 'package:fiber_lint/src/fixer/file_fix.dart';
 import 'package:test/test.dart';
 
 FileFix _fix({required int offset, required int length}) =>
-    FileFix(code: 'prefer_arrow_body', edits: <SourceEdit>[SourceEdit(offset, length, '#')]);
+    FileFix(code: 'prefer_arrow_body', path: '/a.dart', edits: <SourceEdit>[SourceEdit(offset, length, '#')]);
 
 void main() {
-  test('fixes that do not touch are all kept', () {
+  test('edits that overlap, or insert at the same place, touch', () {
     // Arrange
-    final fixes = <FileFix>[_fix(offset: 10, length: 5), _fix(offset: 0, length: 5)];
+    final outer = _fix(offset: 0, length: 20);
+    final cases = <FileFix>[_fix(offset: 5, length: 5), _fix(offset: 20, length: 0), _fix(offset: 0, length: 0)];
 
     // Act
-    final kept = FileFix.separate(fixes);
+    final touches = <bool>[for (final fix in cases) outer.touches(fix)];
 
     // Assert
-    expect(kept.map((fix) => fix.start), <int>[0, 10]);
+    expect(touches, <bool>[true, false, true]);
   });
 
-  test('a fix inside another one waits for the next pass', () {
+  test('edits of two files never touch', () {
     // Arrange
-    final fixes = <FileFix>[_fix(offset: 0, length: 20), _fix(offset: 5, length: 5)];
+    final first = _fix(offset: 0, length: 5);
+    final second = FileFix(code: 'prefer_arrow_body', path: '/b.dart', edits: <SourceEdit>[SourceEdit(0, 5, '#')]);
 
     // Act
-    final kept = FileFix.separate(fixes);
+    final touches = first.touches(second);
 
     // Assert
-    expect(kept.map((fix) => fix.start), <int>[0]);
+    expect(touches, isFalse);
   });
 
   test('the edits are applied from the end, so offsets stay right', () {
@@ -70,8 +72,8 @@ void main() {
 
   test('a fix that writes the code back as it is changes nothing', () {
     // Arrange
-    final same = FileFix(code: 'prefer_arrow_body', edits: <SourceEdit>[SourceEdit(1, 2, 'bc')]);
-    final other = FileFix(code: 'prefer_arrow_body', edits: <SourceEdit>[SourceEdit(1, 2, 'xy')]);
+    final same = FileFix(code: 'prefer_arrow_body', path: '/a.dart', edits: <SourceEdit>[SourceEdit(1, 2, 'bc')]);
+    final other = FileFix(code: 'prefer_arrow_body', path: '/a.dart', edits: <SourceEdit>[SourceEdit(1, 2, 'xy')]);
 
     // Act
     final changes = <bool>[same.changes('abcd'), other.changes('abcd')];

@@ -40,6 +40,7 @@ import 'package:fiber_lint/src/fixer/analysis_run.dart';
 import 'package:fiber_lint/src/fixer/dart_fix_run.dart';
 import 'package:fiber_lint/src/fixer/file_fix.dart';
 import 'package:fiber_lint/src/fixer/fix_report.dart';
+import 'package:fiber_lint/src/fixer/package_fix.dart';
 import 'package:fiber_lint/src/fixer/reported_diagnostic.dart';
 import 'package:fiber_lint/src/lint.dart';
 import 'package:path/path.dart' as p;
@@ -55,6 +56,11 @@ import 'package:path/path.dart' as p;
 /// package again; a pass with nothing left to fix is the last one. The
 /// changed files are then formatted.
 ///
+/// A quick fix may change other files of the package than the one of its
+/// diagnostic, as the calls of a function whose parameter it writes
+/// positional: those edits are applied with it, even in a file left out of
+/// the targets, so that the package still compiles.
+///
 /// ```dart
 /// final report = await LintFixer(
 ///   directory: Directory.current,
@@ -69,6 +75,7 @@ final class LintFixer {
   /// The root of the package.
   final Directory directory;
   final Map<String, List<FixFactory>> _fixes;
+  final Set<String> _edited = <String>{};
 
   /// A fixer of the package in [directory] for the rules of [lints].
   LintFixer({required this.directory, required List<Lint> lints})
@@ -105,7 +112,7 @@ final class LintFixer {
       if (applied.isEmpty) break;
     }
     final report = FixReport(fixes);
-    await _format(report.files);
+    await _format(<String>{...report.files, ..._edited}.toList());
     return report;
   }
 
@@ -141,21 +148,32 @@ final class LintFixer {
     final collection = AnalysisContextCollection(includedPaths: <String>[p.normalize(directory.absolute.path)]);
     final applied = <AppliedFix>[];
     try {
+      final fixes = <PackageFix>[];
       final paths = <String>{for (final diagnostic in diagnostics) diagnostic.path};
       for (final path in paths) {
-        final fixes = await _fileFixes(
-          collection: collection,
-          path: path,
-          diagnostics: <ReportedDiagnostic>[
-            for (final diagnostic in diagnostics)
-              if (diagnostic.path == path) diagnostic,
-          ],
+        fixes.addAll(
+          await _fixesIn(
+            collection: collection,
+            path: path,
+            diagnostics: <ReportedDiagnostic>[
+              for (final diagnostic in diagnostics)
+                if (diagnostic.path == path) diagnostic,
+            ],
+          ),
         );
-        final kept = FileFix.separate(fixes);
-        if (kept.isEmpty) continue;
-        final file = File(path);
-        file.writeAsStringSync(FileFix.apply(content: file.readAsStringSync(), fixes: kept));
-        applied.addAll(<AppliedFix>[for (final fix in kept) AppliedFix(code: fix.code, path: path)]);
+      }
+      final kept = PackageFix.separate(fixes);
+      final edited = <String, List<FileFix>>{};
+      for (final fix in kept) {
+        for (final file in fix.files) {
+          edited.putIfAbsent(file.path, () => <FileFix>[]).add(file);
+        }
+        applied.add(AppliedFix(code: fix.code, path: fix.path));
+      }
+      for (final entry in edited.entries) {
+        final file = File(entry.key);
+        file.writeAsStringSync(FileFix.apply(content: file.readAsStringSync(), fixes: entry.value));
+        _edited.add(entry.key);
       }
     } finally {
       await collection.dispose();
@@ -163,19 +181,19 @@ final class LintFixer {
     return applied;
   }
 
-  Future<List<FileFix>> _fileFixes({
+  Future<List<PackageFix>> _fixesIn({
     required AnalysisContextCollection collection,
     required String path,
     required List<ReportedDiagnostic> diagnostics,
   }) async {
     final session = collection.contextFor(path).currentSession;
     final library = await session.getResolvedLibraryContaining(path);
-    if (library is! ResolvedLibraryResult) return const <FileFix>[];
+    if (library is! ResolvedLibraryResult) return const <PackageFix>[];
     final unit = library.unitWithPath(path);
-    if (unit == null) return const <FileFix>[];
-    final fixes = <FileFix>[];
+    if (unit == null) return const <PackageFix>[];
+    final fixes = <PackageFix>[];
     for (final diagnostic in diagnostics) {
-      final fix = await _fileFix(library: library, unit: unit, diagnostic: diagnostic);
+      final fix = await _fix(library: library, unit: unit, diagnostic: diagnostic);
       if (fix != null) {
         fixes.add(fix);
       }
@@ -183,7 +201,10 @@ final class LintFixer {
     return fixes;
   }
 
-  Future<FileFix?> _fileFix({
+  /// The first fix of [diagnostic] that changes the code, with its edits in
+  /// every file of the package it touches; a file out of the package is
+  /// never written.
+  Future<PackageFix?> _fix({
     required ResolvedLibraryResult library,
     required ResolvedUnitResult unit,
     required ReportedDiagnostic diagnostic,
@@ -200,12 +221,18 @@ final class LintFixer {
       );
       final builder = ChangeBuilder(session: unit.session);
       await producer.compute(builder);
-      final edits = <SourceEdit>[
-        for (final fileEdit in builder.sourceChange.edits)
-          if (fileEdit.file == unit.path) ...fileEdit.edits,
-      ];
-      final fix = FileFix(code: diagnostic.code, edits: edits);
-      if (edits.isNotEmpty && fix.changes(unit.content)) return fix;
+      final root = p.normalize(directory.absolute.path);
+      final own = <SourceEdit>[];
+      final others = <FileFix>[];
+      for (final fileEdit in builder.sourceChange.edits) {
+        if (fileEdit.file == unit.path) {
+          own.addAll(fileEdit.edits);
+        } else if (p.isWithin(root, fileEdit.file) && fileEdit.edits.isNotEmpty) {
+          others.add(FileFix(code: diagnostic.code, path: fileEdit.file, edits: fileEdit.edits));
+        }
+      }
+      final fix = FileFix(code: diagnostic.code, path: unit.path, edits: own);
+      if (own.isNotEmpty && fix.changes(unit.content)) return PackageFix(<FileFix>[fix, ...others]);
     }
     return null;
   }

@@ -1,3 +1,8 @@
+## 1.1.0
+
+* Reports with `single_parameter_positional` a function, a method or a constructor whose only parameter is a required named one, as `close({required bool isForced})`: it is written `close(bool isForced)`. An optional named parameter, as `{bool isForced = false}` or `{bool? isForced}`, stays named. Overrides, `super.` parameters, operators, setters, `external` functions, redirecting factories and the constructors they redirect to, functions passed as a value, and the constructors of `@Table`, `@DatabaseView` and `@NavigatorView` classes are left alone. The quick fix writes the parameter positional, with the overrides and the `super.` parameters that follow it, and removes the label of every call in the package.
+* Applies with the fix command the edits a quick fix makes in other files of the package than the one of its diagnostic, so that the package still compiles after each pass.
+
 ## 1.0.2
 
 * Requires `analysis_server_plugin` 0.3.27, `analyzer` 14.8.0, `analyzer_plugin` 0.14.21 and `meta` 1.19.0 or later, their latest versions.
