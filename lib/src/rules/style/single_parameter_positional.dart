@@ -162,6 +162,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
         _isAnnotated(owner: element.enclosingElement, names: SingleParameterPositional.namedBuildAnnotations)) {
       return;
     }
+    if (_isRedirectTarget(element)) return;
     final type = node.typeName?.name ?? '';
     final name = node.name?.lexeme;
     _check(parameters: node.parameters, name: name == null ? type : '$type.$name', function: element);
@@ -180,6 +181,18 @@ final class _Visitor extends SimpleAstVisitor<void> {
     rule.reportAtNode(parameters, arguments: <Object>[name, parameter.name?.lexeme ?? '']);
   }
 
+  /// Whether a factory of the library redirects to [constructor], as
+  /// `factory Task.of({required int id}) = _Task;`: its parameters follow
+  /// those of the factory.
+  bool _isRedirectTarget(ConstructorElement constructor) {
+    final finder = _RedirectFinder(constructor);
+    for (final unit in context.allUnits) {
+      unit.unit.accept(finder);
+      if (finder.isFound) return true;
+    }
+    return false;
+  }
+
   /// Whether [owner] has one of the annotations [names].
   static bool _isAnnotated({required Element? owner, required List<String> names}) =>
       owner != null &&
@@ -188,4 +201,19 @@ final class _Visitor extends SimpleAstVisitor<void> {
         final name = element is ConstructorElement ? element.enclosingElement.name : element?.name;
         return names.contains(name);
       });
+}
+
+/// Finds a factory that redirects to [constructor].
+final class _RedirectFinder extends RecursiveAstVisitor<void> {
+  final ConstructorElement constructor;
+  bool isFound = false;
+
+  _RedirectFinder(this.constructor);
+
+  @override
+  void visitConstructorDeclaration(ConstructorDeclaration node) {
+    if (node.redirectedConstructor?.element?.baseElement == constructor.baseElement) {
+      isFound = true;
+    }
+  }
 }

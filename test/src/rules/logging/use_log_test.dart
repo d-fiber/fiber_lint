@@ -66,7 +66,7 @@ final class UseLogTest extends AnalysisRuleTest {
     await _assertCall(code: code, call: "print('saved')");
   }
 
-  Future<void> test_correctionNamesBothSides() async {
+  Future<void> test_correctionNamesATypedMessage() async {
     // Arrange
     const call = "print('saved')";
     const code = 'void save() => $call;\n';
@@ -76,9 +76,7 @@ final class UseLogTest extends AnalysisRuleTest {
       lint(
         code.indexOf(call),
         call.length,
-        correctionContains:
-            'a message of a @LogMessages group, such as log.tasks.saved(), '
-            "or log.info(message: 'Task saved.') in a service",
+        correctionContains: 'a message of a @LogMessages group, such as log.tasks.saved().',
       ),
     ]);
   }

@@ -40,7 +40,7 @@ Turn the plugin on in the `analysis_options.yaml` of the package:
 
 ```yaml
 plugins:
-  fiber_lint: ^1.2.1
+  fiber_lint: ^1.2.2
 ```
 
 After the first `pub get`, restart the analysis server once so it loads the plugin. Then `dart analyze` and the editor report the rules:

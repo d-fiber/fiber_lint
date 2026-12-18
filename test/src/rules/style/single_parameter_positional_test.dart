@@ -177,6 +177,26 @@ class Task {
     await assertNoDiagnostics(code);
   }
 
+  Future<void> test_unnamedRedirectTarget() async {
+    // Arrange
+    const code = '''
+abstract class Subtitle {
+  const Subtitle();
+
+  const factory Subtitle.rich({required List<String> items}) = _RichSubtitle;
+}
+
+final class _RichSubtitle extends Subtitle {
+  const _RichSubtitle({required this.items});
+
+  final List<String> items;
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
   Future<void> test_passedAsAValue() async {
     // Arrange
     const code = '''

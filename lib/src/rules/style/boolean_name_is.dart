@@ -96,6 +96,9 @@ final class BooleanNameIs extends AnalysisRule {
   /// What to do with the boolean [name], the `{1}` of [code].
   static String correction(BooleanName name) {
     final suggestion = name.suggestion;
+    if (name.isModal) {
+      return "Name it with 'is' first, in other words than '${name.name}', such as 'isRetryAllowed' for 'canRetry'.";
+    }
     if (!name.isNegative) {
       return "Name it with 'is' first, such as '$suggestion', and rename its uses in other files with your editor.";
     }

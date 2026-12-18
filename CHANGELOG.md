@@ -1,3 +1,10 @@
+## 1.2.2
+
+* Leaves alone with `single_parameter_positional` a constructor that a factory redirects to without a name, as `= _RichSubtitle;`, whose parameters follow those of the factory: the quick fix broke the redirection.
+* Writes with the quick fix of `prefer_map_over_collection_for` the function itself for a constructor, as `.map(Box.new)` or `.map(Box.named)`, and for a generic function, as `unnecessary_lambdas` asks, so that the fix leaves nothing for that lint to report.
+* Suggests no name with `boolean_name_is` for a boolean that starts with a modal, as `canRetry` or `hasError`, rather than `isCanRetry`: its message asks for another name with `is`, as `isRetryAllowed`.
+* Asks with `use_log` for a message of a `@LogMessages` group only, as `log.tasks.saved()`, in an app and in a service alike, rather than a free text with `log.info`.
+
 ## 1.2.1
 
 * Leaves alone with `single_parameter_positional` the methods of a `@LogMessages` class, whose generated code takes each value by name, and the functions of a Pigeon file, which describe a native API.
