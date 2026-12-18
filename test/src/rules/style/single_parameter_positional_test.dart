@@ -417,4 +417,15 @@ final class LocalSync implements Sync {
 void run(Sync sync) => sync.allow(true);
 ''');
   }
+
+  Future<void> test_correctionWritesTheParameterPositional() async {
+    // Arrange
+    const code = 'void close({required bool isForced}) {}\n';
+    const parameters = '({required bool isForced})';
+
+    // Assert
+    await assertDiagnostics(code, [
+      lint(code.indexOf(parameters), parameters.length, correctionContains: 'close(bool isForced)'),
+    ]);
+  }
 }
