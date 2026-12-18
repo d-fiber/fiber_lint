@@ -56,21 +56,35 @@ final class FileFix {
 
   /// Whether one of the edits touches one of those of [other], in the same
   /// file: both cannot be applied to the same text. Two insertions at the
-  /// same place touch, as their order would be a guess.
+  /// same place touch, as their order would be a guess, unless both insert
+  /// indented members, such as two methods written at the end of the same
+  /// extension: those go in one after the other, in the order of the fixes.
+  /// Two insertions at the top level, such as two new classes that each
+  /// declare the same thing, still touch.
   bool touches(FileFix other) =>
       path == other.path &&
       edits.any(
         (edit) => other.edits.any(
-          (otherEdit) =>
-              edit.offset == otherEdit.offset ||
-              (edit.offset < otherEdit.offset + otherEdit.length && otherEdit.offset < edit.offset + edit.length),
+          (otherEdit) => edit.offset == otherEdit.offset
+              ? !(_isMemberInsertion(edit) && _isMemberInsertion(otherEdit))
+              : edit.offset < otherEdit.offset + otherEdit.length && otherEdit.offset < edit.offset + edit.length,
         ),
       );
 
+  /// Whether [edit] inserts text whose first line is indented, a member of
+  /// a class or an extension, and changes nothing else.
+  static bool _isMemberInsertion(SourceEdit edit) =>
+      edit.length == 0 && RegExp(r'^\n*[ \t]+\S').hasMatch(edit.replacement);
+
   /// [content] with the edits of [fixes], which do not overlap.
   static String apply({required String content, required List<FileFix> fixes}) {
-    final edits = <SourceEdit>[for (final fix in fixes) ...fix.edits]
-      ..sort((first, second) => second.offset.compareTo(first.offset));
+    final ordered = <SourceEdit>[for (final fix in fixes) ...fix.edits];
+    final indexes = List<int>.generate(ordered.length, (index) => index)
+      ..sort((first, second) {
+        final byOffset = ordered[second].offset.compareTo(ordered[first].offset);
+        return byOffset != 0 ? byOffset : second.compareTo(first);
+      });
+    final edits = indexes.map((index) => ordered[index]);
     var text = content;
     for (final edit in edits) {
       text = text.replaceRange(edit.offset, edit.offset + edit.length, edit.replacement);

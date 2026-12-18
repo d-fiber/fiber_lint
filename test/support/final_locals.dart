@@ -97,3 +97,33 @@ final class WriteNothing extends ResolvedCorrectionProducer {
   @override
   Future<void> compute(ChangeBuilder builder) async {}
 }
+
+/// Writes `final` in place of the `var` of a local, and a method named after
+/// it at the end of its class, as a fix that extracts code to a helper.
+final class MakeFinalWithHelper extends ResolvedCorrectionProducer {
+  /// The kind of the fix.
+  static const FixKind kind = FixKind('test.fix.makeFinalWithHelper', DartFixKindPriority.standard, 'Add a helper');
+
+  /// The fix for the diagnostic of [context].
+  MakeFinalWithHelper({required super.context});
+
+  @override
+  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
+
+  @override
+  FixKind get fixKind => kind;
+
+  @override
+  Future<void> compute(ChangeBuilder builder) async {
+    final list = node.thisOrAncestorOfType<VariableDeclarationList>();
+    final keyword = list?.keyword;
+    final body = node.thisOrAncestorOfType<ClassDeclaration>()?.body;
+    if (list == null || keyword == null || keyword.lexeme != 'var' || body is! BlockClassBody) return;
+    final name = list.variables.first.name.lexeme;
+    await builder.addDartFileEdit(file, (builder) {
+      builder
+        ..addSimpleReplacement(SourceRange(keyword.offset, keyword.length), 'final')
+        ..addSimpleInsertion(body.rightBracket.offset, '\n  void ${name}Helper() {}\n');
+    });
+  }
+}

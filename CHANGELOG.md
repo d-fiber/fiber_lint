@@ -1,3 +1,8 @@
+## 1.2.3
+
+* Applies in one pass of the fix command the quick fixes that each write a member at the same place, such as several methods at the end of the same extension, one after the other, in the order of the fixes. Before, only one of them was applied per pass, and a file with more than ten of them needed the command again. Two insertions at the top level at the same place, such as two new classes, still wait for the next pass.
+* Keeps passing over the package until a pass applies nothing, up to 100 passes.
+
 ## 1.2.2
 
 * Leaves alone with `single_parameter_positional` a constructor that a factory redirects to without a name, as `= _RichSubtitle;`, whose parameters follow those of the factory: the quick fix broke the redirection.

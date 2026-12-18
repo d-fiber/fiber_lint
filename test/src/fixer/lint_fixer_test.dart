@@ -209,6 +209,33 @@ int twice(int value) {
     expect(report.fixes, hasLength(2));
   });
 
+  test('fixes that each add a member at the end of the same class are all applied at once', () async {
+    // Arrange
+    final names = <String>[for (var index = 0; index < 12; index++) 'value$index'];
+    directory = _package(<String, String>{
+      'analysis_options.yaml': _finalLocals,
+      'lib/main.dart':
+          'class Box {\n'
+          '  int sum() {\n'
+          '${names.map((name) => '    var $name = 1;\n').join()}'
+          '    return ${names.join(' + ')};\n'
+          '  }\n'
+          '}\n',
+    });
+    final lints = <Lint>[
+      Lint(rule: FinalLocals(), fixes: <FixFactory>[MakeFinalWithHelper.new]),
+    ];
+
+    // Act
+    final report = await LintFixer(directory: directory, lints: lints).fix();
+
+    // Assert
+    final fixed = _read(directory: directory, path: 'lib/main.dart');
+    expect(report.fixes, hasLength(12));
+    expect(fixed, isNot(contains('var ')));
+    expect(fixed, endsWith('${names.map((name) => '\n  void ${name}Helper() {}\n').join()}}\n'));
+  });
+
   test('a rule whose fixes write nothing leaves the package alone', () async {
     // Arrange
     const code = '''
