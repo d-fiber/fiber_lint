@@ -33,7 +33,7 @@
 ///
 /// ```yaml
 /// plugins:
-///   fiber_lint: ^1.2.0
+///   fiber_lint: ^1.2.1
 /// ```
 ///
 /// The plugin registers `commonLints` alone. A plugin that registers them
