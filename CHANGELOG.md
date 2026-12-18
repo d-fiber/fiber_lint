@@ -1,6 +1,7 @@
 ## 1.1.0
 
 * Reports with `single_parameter_positional` a function, a method or a constructor whose only parameter is a required named one, as `close({required bool isForced})`: it is written `close(bool isForced)`. An optional named parameter, as `{bool isForced = false}` or `{bool? isForced}`, stays named. Overrides, `super.` parameters, operators, setters, `external` functions, redirecting factories and the constructors they redirect to, functions passed as a value, and the constructors of `@Table`, `@DatabaseView` and `@NavigatorView` classes are left alone. The quick fix writes the parameter positional, with the overrides and the `super.` parameters that follow it, and removes the label of every call in the package.
+* Reports with `no_records` a record, which has no name, so that a value made of several values is a dedicated model, a final class with named fields: a record type (a return, a parameter, a field, a variable, a type argument or a `typedef`), a record literal, a record pattern, the use of a `typedef` of another package that names a record, and a call or a getter of another package whose declaration holds one, as `tasks.indexed`. A record inside another one is reported once, and the generated `*.g.dart` files are left alone. The rule has no quick fix.
 * Applies with the fix command the edits a quick fix makes in other files of the package than the one of its diagnostic, so that the package still compiles after each pass.
 
 ## 1.0.2
