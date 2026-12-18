@@ -63,6 +63,20 @@ final class FixRunner {
     return SourceEdit.applySequence(unit.content, edits);
   }
 
+  /// The edits [factory] makes for the first diagnostic of a lint of
+  /// [unit], in every file it changes: the path of each file, and its
+  /// text once fixed.
+  Future<Map<String, String>> fixFiles(FixFactory factory) async {
+    final producer = await this.producer(factory);
+    final builder = ChangeBuilder(session: unit.session);
+    await producer.compute(builder);
+    final provider = unit.session.resourceProvider;
+    return <String, String>{
+      for (final fileEdit in builder.sourceChange.edits)
+        fileEdit.file: SourceEdit.applySequence(provider.getFile(fileEdit.file).readAsStringSync(), fileEdit.edits),
+    };
+  }
+
   /// The fix [factory] makes for the first diagnostic of a lint of [unit],
   /// as the fix command runs it, or as the editor does when [isBulk] is `false`.
   Future<CorrectionProducer> producer(FixFactory factory, {bool isBulk = true}) async {

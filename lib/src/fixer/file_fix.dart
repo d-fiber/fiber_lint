@@ -37,38 +37,35 @@ final class FileFix {
   /// The name of the rule fixed.
   final String code;
 
+  /// The absolute path of the file.
+  final String path;
+
   /// The changes to the text of the file.
   final List<SourceEdit> edits;
 
-  /// The [edits] that fix the diagnostic [code].
-  const FileFix({required this.code, required this.edits});
+  /// The [edits] to [path] that fix the diagnostic [code].
+  const FileFix({required this.code, required this.path, required this.edits});
 
   /// Where the first edit starts.
   int get start => edits.map((edit) => edit.offset).reduce(min);
-
-  /// Where the last edit ends.
-  int get end => edits.map((edit) => edit.offset + edit.length).reduce(max);
 
   /// Whether the edits change [content]: a fix that writes the code back
   /// as it is changes nothing, and is not applied, so that the passes of
   /// the fix command stop.
   bool changes(String content) => apply(content: content, fixes: <FileFix>[this]) != content;
 
-  /// The fixes of [fixes] that do not touch each other, the first ones
-  /// kept: a fix inside another one waits for the next pass, which sees the
-  /// code the first one wrote.
-  static List<FileFix> separate(List<FileFix> fixes) {
-    final sorted = fixes.toList()..sort((first, second) => first.start.compareTo(second.start));
-    final kept = <FileFix>[];
-    var end = -1;
-    for (final fix in sorted) {
-      if (fix.start >= end) {
-        kept.add(fix);
-        end = fix.end;
-      }
-    }
-    return kept;
-  }
+  /// Whether one of the edits touches one of those of [other], in the same
+  /// file: both cannot be applied to the same text. Two insertions at the
+  /// same place touch, as their order would be a guess.
+  bool touches(FileFix other) =>
+      path == other.path &&
+      edits.any(
+        (edit) => other.edits.any(
+          (otherEdit) =>
+              edit.offset == otherEdit.offset ||
+              (edit.offset < otherEdit.offset + otherEdit.length && otherEdit.offset < edit.offset + edit.length),
+        ),
+      );
 
   /// [content] with the edits of [fixes], which do not overlap.
   static String apply({required String content, required List<FileFix> fixes}) {

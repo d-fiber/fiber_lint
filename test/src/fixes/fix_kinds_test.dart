@@ -39,6 +39,7 @@ import 'package:fiber_lint/src/fixes/style/remove_blank_line.dart';
 import 'package:fiber_lint/src/fixes/style/rename_boolean.dart';
 import 'package:fiber_lint/src/fixes/style/rename_to_wildcard.dart';
 import 'package:fiber_lint/src/fixes/style/write_guard_on_one_line.dart';
+import 'package:fiber_lint/src/fixes/style/write_parameter_positional.dart';
 import 'package:fiber_lint/src/rules/style/prefer_arrow_body.dart';
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
@@ -62,6 +63,7 @@ final class FixKindsTest extends AnalysisRuleTest {
     RenameBoolean.new,
     RenameToWildcard.new,
     WriteGuardOnOneLine.new,
+    WriteParameterPositional.new,
     WriteParityProps.new,
   ];
 

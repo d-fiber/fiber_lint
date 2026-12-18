@@ -34,6 +34,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 
 /// A warning on a function, a method or a constructor with two positional
@@ -149,12 +150,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
         function.returnType.isDartCoreInt) {
       return true;
     }
-    final tearOffs = _TearOffs(function);
-    for (final unit in context.allUnits) {
-      unit.unit.accept(tearOffs);
-      if (tearOffs.isFound) return true;
-    }
-    return false;
+    return TearOff.isTakenIn(function: function, context: context);
   }
 
   void _check({required FormalParameterList? parameters, required String name}) {
@@ -163,42 +159,5 @@ final class _Visitor extends SimpleAstVisitor<void> {
     final positional = parameters.parameters.where((parameter) => parameter.isPositional).length;
     if (positional < 2) return;
     rule.reportAtNode(parameters, arguments: <Object>[name, positional]);
-  }
-}
-
-/// Finds whether [function] is named as a value, not called: given to
-/// another function, kept in a variable or returned.
-final class _TearOffs extends RecursiveAstVisitor<void> {
-  final ExecutableElement function;
-  bool isFound = false;
-
-  _TearOffs(this.function);
-
-  @override
-  void visitSimpleIdentifier(SimpleIdentifier node) {
-    if (!isFound &&
-        !node.inDeclarationContext() &&
-        node.element?.baseElement == function.baseElement &&
-        !_isCalled(node)) {
-      isFound = true;
-    }
-  }
-
-  /// Whether [node] is the name of a call, as `compare(a, b)` or
-  /// `Sorter.compare(a, b)`, rather than the value of the function.
-  static bool _isCalled(SimpleIdentifier node) {
-    final parent = node.parent;
-    return switch (parent) {
-      MethodInvocation(:final methodName) => identical(methodName, node),
-      PrefixedIdentifier(:final identifier) when identical(identifier, node) => _isCalledWhole(parent),
-      PropertyAccess(:final propertyName) when identical(propertyName, node) => _isCalledWhole(parent),
-      FunctionExpressionInvocation(:final function) => identical(function, node),
-      _ => false,
-    };
-  }
-
-  static bool _isCalledWhole(Expression expression) {
-    final parent = expression.parent;
-    return parent is FunctionExpressionInvocation && identical(parent.function, expression);
   }
 }
