@@ -242,4 +242,45 @@ String first() => label('a', 1) + Labels.of('b', 2);
       lint(code.lastIndexOf('(String name, int count) =>'), 24),
     ]);
   }
+
+  Future<void> test_correctionWritesTheParametersNamed() async {
+    // Arrange
+    const code = 'void move(String task, [int index = 0]) {}\n';
+    const parameters = '(String task, [int index = 0])';
+
+    // Assert
+    await assertDiagnostics(code, [
+      lint(
+        code.indexOf(parameters),
+        parameters.length,
+        correctionContains: 'move({required String task, int index = 0})',
+      ),
+    ]);
+  }
+
+  Future<void> test_constructorOfAServiceIsLeftAlone() async {
+    // Arrange
+    const code = r'''
+final class Service {
+  const Service();
+}
+
+final class Clock {}
+
+final class Sync {}
+
+@Service()
+final class TaskServiceImpl {
+  final Clock _clock;
+  final Sync _sync;
+
+  TaskServiceImpl(this._clock, this._sync);
+
+  void run() => print('$_clock $_sync');
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
 }

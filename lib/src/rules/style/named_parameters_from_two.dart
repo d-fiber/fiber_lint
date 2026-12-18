@@ -69,15 +69,16 @@ import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 /// int compare(Task a, Task b) => a.cost.compareTo(b.cost);
 /// tasks.sort(compare);
 /// ```
+///
+/// The constructor of a `@Service` class is left alone: the builder of
+/// fiber_services creates the service with its dependencies in order.
 final class NamedParametersFromTwo extends AnalysisRule {
   /// The diagnostic: `{0}` is the function, `{1}` the number of positional
-  /// parameters.
+  /// parameters, `{2}` the function with them named.
   static const LintCode code = LintCode(
     'named_parameters_from_two',
     "'{0}' takes {1} positional parameters.",
-    correctionMessage:
-        'Make them named, such as '
-        'move({required Task task, required int index}).',
+    correctionMessage: 'Make them named: {2}.',
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -129,7 +130,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitConstructorDeclaration(ConstructorDeclaration node) {
-    if (node.externalKeyword != null) return;
+    if (node.externalKeyword != null || _isService(node.declaredFragment?.element.enclosingElement)) return;
     final type = node.typeName?.name ?? '';
     final name = node.name?.lexeme;
     _check(parameters: node.parameters, name: name == null ? type : '$type.$name');
@@ -158,6 +159,24 @@ final class _Visitor extends SimpleAstVisitor<void> {
     if (parameters == null || path.endsWith('.g.dart')) return;
     final positional = parameters.parameters.where((parameter) => parameter.isPositional).length;
     if (positional < 2) return;
-    rule.reportAtNode(parameters, arguments: <Object>[name, positional]);
+    rule.reportAtNode(parameters, arguments: <Object>[name, positional, '$name(${namedOf(parameters)})']);
   }
+
+  /// [parameters] written named, as `{required Task task, required int index}`.
+  static String namedOf(FormalParameterList parameters) {
+    final named = <String>[
+      for (final parameter in parameters.parameters)
+        if (parameter.isRequiredPositional) 'required ${parameter.toSource()}' else parameter.toSource(),
+    ];
+    return '{${named.join(', ')}}';
+  }
+
+  /// Whether [owner] is a class annotated with `@Service()`.
+  static bool _isService(Element? owner) =>
+      owner != null &&
+      owner.metadata.annotations.any((annotation) {
+        final element = annotation.element;
+        final type = element is ConstructorElement ? element.enclosingElement : element;
+        return type?.name == 'Service';
+      });
 }

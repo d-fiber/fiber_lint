@@ -95,11 +95,12 @@ final class SingleParameterPositional extends AnalysisRule {
   /// methods with named parameters, or implements them so.
   static const List<String> namedCallAnnotations = <String>['LogMessages'];
 
-  /// The diagnostic: `{0}` is the function, `{1}` its parameter.
+  /// The diagnostic: `{0}` is the function, `{1}` its parameter, `{2}`
+  /// the function with it positional.
   static const LintCode code = LintCode(
     'single_parameter_positional',
     "'{0}' takes its only parameter, '{1}', as a named one.",
-    correctionMessage: 'Make it positional, such as setMeteredSyncAllowed(bool isAllowed).',
+    correctionMessage: 'Make it positional: {2}.',
     severity: DiagnosticSeverity.WARNING,
   );
 
@@ -178,7 +179,8 @@ final class _Visitor extends SimpleAstVisitor<void> {
     final parameter = all.single;
     if (!parameter.isRequiredNamed || parameter is SuperFormalParameter) return;
     if (TearOff.isTakenIn(function: function, context: context)) return;
-    rule.reportAtNode(parameters, arguments: <Object>[name, parameter.name?.lexeme ?? '']);
+    final positional = parameter.toSource().replaceFirst(RegExp(r'^required\s+'), '');
+    rule.reportAtNode(parameters, arguments: <Object>[name, parameter.name?.lexeme ?? '', '$name($positional)']);
   }
 
   /// Whether a factory of the library redirects to [constructor], as
