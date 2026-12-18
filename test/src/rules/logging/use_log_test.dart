@@ -76,7 +76,7 @@ final class UseLogTest extends AnalysisRuleTest {
       lint(
         code.indexOf(call),
         call.length,
-        correctionContains: 'a message of a @LogMessages group, such as log.tasks.saved().',
+        correctionContains: 'a message of a @Log group, such as log.tasks.saved().',
       ),
     ]);
   }
