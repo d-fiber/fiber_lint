@@ -50,6 +50,10 @@ final class FieldsFirstTest extends AnalysisRuleTest {
       'lib/fiber_services.dart',
       'final class Service {\n  const Service();\n}\n\nabstract class ServiceImpl {\n  const ServiceImpl();\n}\n',
     );
+    newPackage('fiber_web_services').addFile(
+      'lib/fiber_web_services.dart',
+      'final class Service {\n  const Service();\n}\n\nabstract class ServiceImpl {\n  const ServiceImpl();\n}\n',
+    );
     super.setUp();
   }
 
@@ -145,6 +149,24 @@ final class CounterServiceImpl extends ServiceImpl {
   int _count = 0;
 
   void increment() => _count += _step;
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_webServiceLeftToServicesLints() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_web_services/fiber_web_services.dart';
+
+final class SessionServiceImpl extends ServiceImpl {
+  SessionServiceImpl();
+
+  int _count = 0;
+
+  void increment() => _count++;
 }
 ''';
 
