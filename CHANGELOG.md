@@ -1,3 +1,7 @@
+## 1.2.8
+
+* The fix command no longer applies in the same pass two fixes that write a member of the same name at the same place, such as two helpers `keepState` at the end of one extension: the second one waits for the next pass, which sees the first one and picks another name, so the file never declares the name twice.
+
 ## 1.2.7
 
 * Leaves alone with `fields_first` the services of `fiber_web_services`, the services side of the web projects, as it does those of `fiber_services`: `service_impl_member_order` of `fiber_services_lints` orders their members.
