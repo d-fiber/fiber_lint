@@ -41,8 +41,11 @@ import 'package:analyzer/dart/element/element.dart';
 /// ```
 // ignore: avoid_classes_with_only_static_members
 abstract final class ServiceClass {
-  /// The package that declares `@Service` and `ServiceImpl`.
+  /// The package that declares `@Service` and `ServiceImpl` for the apps.
   static const String fiberServices = 'fiber_services';
+
+  /// The package that declares them for the services of the web projects.
+  static const String fiberWebServices = 'fiber_web_services';
 
   /// Whether [node] is a class marked `@Service()` or extending
   /// `ServiceImpl`.
@@ -61,6 +64,8 @@ abstract final class ServiceClass {
 
   static bool _isFromFiberServices(Element? element) {
     final uri = element?.library?.uri;
-    return uri != null && uri.isScheme('package') && uri.pathSegments.first == fiberServices;
+    return uri != null &&
+        uri.isScheme('package') &&
+        (uri.pathSegments.first == fiberServices || uri.pathSegments.first == fiberWebServices);
   }
 }

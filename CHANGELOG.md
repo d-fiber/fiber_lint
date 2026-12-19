@@ -1,3 +1,7 @@
+## 1.2.7
+
+* Leaves alone with `fields_first` the services of `fiber_web_services`, the services side of the web projects, as it does those of `fiber_services`: `service_impl_member_order` of `fiber_services_lints` orders their members.
+
 ## 1.2.6
 
 * Follows fiber_log 2.0.0, whose annotation of a group of log messages is now `@Log`: `single_parameter_positional` leaves alone the methods of a `@Log` class, and still those of a `@LogMessages` class of fiber_log 1, and `use_log` names the `@Log` groups in its message.
