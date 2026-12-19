@@ -64,6 +64,25 @@ void main() {
     expect(touches, <bool>[false, true, true]);
   });
 
+  test('two insertions of members of the same name at the same place touch', () {
+    // Arrange
+    FileFix insertion(String text) =>
+        FileFix(code: 'rule', path: '/a.dart', edits: <SourceEdit>[SourceEdit(10, 0, text)]);
+    final method = insertion('\n  Future<int> keepState(String key) async => 0;\n');
+
+    // Act
+    final touches = <bool>[
+      method.touches(insertion('\n  Future<int> keepState() async => 1;\n')),
+      method.touches(insertion('\n  Future<int> keepStates() async => 1;\n')),
+      insertion('\n  int get total => 0;\n').touches(insertion('\n  int get total => 1;\n')),
+      insertion('\n  T first<T>(List<T> items) => items.first;\n').touches(insertion('\n  T first<T>() => 0;\n')),
+      insertion('\n  T first<T>(List<T> items) => items.first;\n').touches(insertion('\n  T last<T>() => 0;\n')),
+    ];
+
+    // Assert
+    expect(touches, <bool>[true, false, true, true, false]);
+  });
+
   test('insertions at the same place keep the order of their fixes', () {
     // Arrange
     FileFix insertion(String text) =>

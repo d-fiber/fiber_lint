@@ -60,19 +60,33 @@ final class FileFix {
   /// indented members, such as two methods written at the end of the same
   /// extension: those go in one after the other, in the order of the fixes.
   /// Two insertions at the top level, such as two new classes that each
-  /// declare the same thing, still touch.
+  /// declare the same thing, still touch, and so do two members of the same
+  /// name, such as two fixes that each write a helper `keepState`: the
+  /// second one waits for the next pass, which sees the first one and picks
+  /// another name.
   bool touches(FileFix other) =>
       path == other.path &&
       edits.any(
         (edit) => other.edits.any(
           (otherEdit) => edit.offset == otherEdit.offset
-              ? !(_isMemberInsertion(edit) && _isMemberInsertion(otherEdit))
+              ? !(_isMemberInsertion(edit) &&
+                    _isMemberInsertion(otherEdit) &&
+                    _memberNameOf(edit) != _memberNameOf(otherEdit))
               : edit.offset < otherEdit.offset + otherEdit.length && otherEdit.offset < edit.offset + edit.length,
         ),
       );
 
   /// Whether [edit] inserts text whose first line is indented, a member of
   /// a class or an extension, and changes nothing else.
+  /// The name of the member [edit] inserts: the last word before its
+  /// first `(`, `=` or `;`, its type parameters left out, `keepState` for
+  /// `Future<void> keepState(int value) async => ...`, `total` for
+  /// `int get total => 0;`.
+  static String? _memberNameOf(SourceEdit edit) {
+    final declaration = edit.replacement.trimLeft().split(RegExp('[(=;{]')).first;
+    return RegExp(r'(\w+)\s*(<[^()]*>)?\s*$').firstMatch(declaration)?.group(1);
+  }
+
   static bool _isMemberInsertion(SourceEdit edit) =>
       edit.length == 0 && RegExp(r'^\n*[ \t]+\S').hasMatch(edit.replacement);
 
