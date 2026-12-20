@@ -101,5 +101,30 @@ void main() {
         null,
       ]);
     });
+
+    test('reads the words of a domain as affirmative, not as a negation', () {
+      // Arrange
+      const names = <String>['isUnread', 'isUndo', 'isUnit', 'isUnique', 'isUniversal', '_isUnreadShown', 'unread'];
+
+      // Act
+      final read = names.map(BooleanName.new).toList();
+
+      // Assert
+      expect(read.map((name) => name.isNegative), everyElement(isFalse));
+      expect(read.map((name) => name.isWellNamed), <bool>[true, true, true, true, true, true, false]);
+      expect(read.last.suggestion, 'isUnread');
+    });
+
+    test('still finds the negations that start with un', () {
+      // Arrange
+      const names = <String>['isUnknown', 'isUnsaved', 'unavailable'];
+
+      // Act
+      final read = names.map(BooleanName.new).toList();
+
+      // Assert
+      expect(read.map((name) => name.isNegative), everyElement(isTrue));
+      expect(read.map((name) => name.suggestion), <String?>['isKnown', 'isSaved', 'isAvailable']);
+    });
   });
 }
