@@ -1,3 +1,7 @@
+## 1.2.9
+
+* No longer reads with `boolean_name_is` the words of a domain that start like a negation as one: `isUnread`, `isUndo`, `isUnit`, `isUnique`, `isUniversal`, `isUnion`, `isUniform` and `isUnicode` say what holds, so they are well named, and `unread` becomes `isUnread`. The negations such as `isUnknown` or `isUnsaved` are still reported, with their affirmative.
+
 ## 1.2.8
 
 * The fix command no longer applies in the same pass two fixes that write a member of the same name at the same place, such as two helpers `keepState` at the end of one extension: the second one waits for the next pass, which sees the first one and picks another name, so the file never declares the name twice.

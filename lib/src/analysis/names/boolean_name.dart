@@ -61,11 +61,24 @@ final class BooleanName {
     'Unknown': 'Known',
     'Unmounted': 'Mounted',
     'Unreachable': 'Reachable',
-    'Unread': 'Read',
     'Unsaved': 'Saved',
     'Unselected': 'Selected',
     'Unsupported': 'Supported',
   };
+
+  /// The words of a domain that start like a negation but say what holds,
+  /// as `isUnread` for a message nobody opened yet, or `isUnique`: they are
+  /// never read as the negation of another word.
+  static const List<String> domainWords = <String>[
+    'Undo',
+    'Unicode',
+    'Uniform',
+    'Union',
+    'Unique',
+    'Unit',
+    'Universal',
+    'Unread',
+  ];
 
   /// The words that already say how a boolean reads, as `canRetry` or
   /// `hasError`: `is` in front of them gives no English, as `isCanRetry`,
@@ -169,6 +182,7 @@ final class BooleanName {
   /// The negative word right after `is` in [prefixed], or `null`.
   String? _negation(String prefixed) {
     final rest = prefixed.substring(_underscores.length + prefix.length);
+    if (domainWords.any((word) => _startsWithWord(text: rest, word: word, isWholeTextAllowed: true))) return null;
     for (final word in <String>[...negations, ...opposites.keys]) {
       if (_startsWithWord(text: rest, word: word, isWholeTextAllowed: true)) return word;
     }
