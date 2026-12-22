@@ -81,7 +81,9 @@ import 'package:fiber_lint/src/analysis/names/boolean_declaration.dart';
 /// - the constructor of a `@Table`, a `@DatabaseView` or a `@NavigatorView`
 ///   class, whose generated code sets the fields by name, the methods of a
 ///   `@Log` class of fiber_log, whose generated code takes each value by name,
-///   and the functions of a Pigeon file, which describe a native API.
+///   the methods of an `@Analytics` class of fiber_services_analytika, whose
+///   generated code takes each field of the event by name, and the functions
+///   of a Pigeon file, which describe a native API.
 ///
 /// The quick fix writes the parameter positional, with the overrides and
 /// the `super.` parameters that follow it, then removes the label of every
@@ -93,7 +95,7 @@ final class SingleParameterPositional extends AnalysisRule {
 
   /// The annotations of the classes whose generated code calls their
   /// methods with named parameters, or implements them so.
-  static const List<String> namedCallAnnotations = <String>['Log', 'LogMessages'];
+  static const List<String> namedCallAnnotations = <String>['Analytics', 'Log', 'LogMessages'];
 
   /// The diagnostic: `{0}` is the function, `{1}` its parameter, `{2}`
   /// the function with it positional.

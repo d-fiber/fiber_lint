@@ -265,6 +265,31 @@ abstract class TasksLog {
     await assertNoDiagnostics(code);
   }
 
+  Future<void> test_analyticsGroups() async {
+    // Arrange
+    const code = '''
+class Analytics {
+  const Analytics({required this.tag, this.name});
+
+  final String tag;
+  final String? name;
+}
+
+class Track {
+  const Track();
+}
+
+@Analytics(tag: 'payment')
+abstract class PaymentAnalytics {
+  @Track()
+  void succeeded({required int amountCents});
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
   Future<void> test_pigeonFile() async {
     // Arrange
     const code = '''

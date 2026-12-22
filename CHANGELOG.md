@@ -1,3 +1,7 @@
+## 1.2.10
+
+* Leaves alone with `single_parameter_positional` the methods of an `@Analytics` group of fiber_services_analytika, as it does those of a `@Log` group: the generated code takes each field of the event by name, so `@Track() void succeeded({required int amountCents});` keeps its named parameter.
+
 ## 1.2.9
 
 * No longer reads with `boolean_name_is` the words of a domain that start like a negation as one: `isUnread`, `isUndo`, `isUnit`, `isUnique`, `isUniversal`, `isUnion`, `isUniform` and `isUnicode` say what holds, so they are well named, and `unread` becomes `isUnread`. The negations such as `isUnknown` or `isUnsaved` are still reported, with their affirmative.
