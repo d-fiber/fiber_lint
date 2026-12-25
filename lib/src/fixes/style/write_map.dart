@@ -75,12 +75,23 @@ final class WriteMap extends ResolvedCorrectionProducer {
     final target = iterable.precedence < Precedence.postfix ? '(${source(iterable)})' : source(iterable);
     final variable = mapping.variable;
     final parameter = variable.name.lexeme;
-    final typeArgument = _typeArgument(literal: literal, body: mapping.body);
     final end = mapping.isSet ? 'toSet' : 'toList';
     final function = _tearOff(mapping) ?? '($parameter) => ${source(mapping.body)}';
-    final text = '$target.map$typeArgument($function).$end()';
+    final type = _typeArgument(literal: literal, body: mapping.body);
+    final written = type == null ? null : _writtenTypeArgument(literal);
     await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(literal.offset, literal.length), text);
+      builder.addReplacement(SourceRange(literal.offset, literal.length), (builder) {
+        builder.write('$target.map');
+        if (written != null) {
+          builder.write('<$written>');
+        } else if (type != null) {
+          builder
+            ..write('<')
+            ..writeType(type)
+            ..write('>');
+        }
+        builder.write('($function).$end()');
+      });
     });
   }
 
@@ -140,18 +151,23 @@ final class WriteMap extends ResolvedCorrectionProducer {
     };
   }
 
-  /// `<T>` when the values of [body] would give `map` another type than
-  /// `T`, the element type of [literal]; nothing otherwise.
-  String _typeArgument({required TypedLiteral literal, required Expression body}) {
+  /// The type argument written on [literal], as `Task` for `<Task>[...]`,
+  /// or `null`.
+  String? _writtenTypeArgument(TypedLiteral literal) {
+    final written = literal.typeArguments?.arguments;
+    if (written == null || written.length != 1) return null;
+    return unitResult.content.substring(written.single.offset, written.single.end);
+  }
+
+  /// The type argument of `map`, the element type of [literal], when the
+  /// values of [body] would give another one, or `null`. It is written with
+  /// the prefix of its import, and imported when the file does not import
+  /// it yet.
+  static DartType? _typeArgument({required TypedLiteral literal, required Expression body}) {
     final type = literal.staticType;
     final valueType = body.staticType;
-    if (type is! InterfaceType || type.typeArguments.length != 1 || valueType == null) return '';
+    if (type is! InterfaceType || type.typeArguments.length != 1 || valueType == null) return null;
     final elementType = type.typeArguments.single;
-    if (elementType == valueType) return '';
-    final written = literal.typeArguments?.arguments;
-    if (written != null && written.length == 1) {
-      return '<${unitResult.content.substring(written.single.offset, written.single.end)}>';
-    }
-    return '<${elementType.getDisplayString()}>';
+    return elementType == valueType ? null : elementType;
   }
 }

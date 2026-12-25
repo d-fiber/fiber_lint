@@ -29,6 +29,7 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/element/type.dart';
 
 /// A list or a set literal that only maps each element of an iterable to a
 /// value, as `[for (final task in tasks) task.title]`: it reads as
@@ -87,7 +88,7 @@ final class CollectionFor {
     if (element is! ForElement || element.awaitKeyword != null) return null;
     final parts = element.forLoopParts;
     final body = element.body;
-    if (parts is! ForEachPartsWithDeclaration || body is! Expression || _awaits(body)) return null;
+    if (parts is! ForEachPartsWithDeclaration || body is! Expression || _awaits(body) || _casts(parts)) return null;
     return CollectionFor._(
       literal: literal,
       element: element,
@@ -95,6 +96,26 @@ final class CollectionFor {
       iterable: parts.iterable,
       body: body,
     );
+  }
+
+  /// Whether the loop variable of [parts] declares a type the elements of
+  /// the iterable do not have, as `for (final String name in values)` over
+  /// a `List<dynamic>`: the loop casts each element, which `map` would not.
+  static bool _casts(ForEachPartsWithDeclaration parts) {
+    final variable = parts.loopVariable;
+    if (variable.type == null) return false;
+    final declared = variable.declaredFragment?.element.type;
+    final element = _elementType(parts.iterable.staticType);
+    return declared == null || element == null || declared != element;
+  }
+
+  /// The type of the elements of [type], an `Iterable`, or `null`.
+  static DartType? _elementType(DartType? type) {
+    if (type is! InterfaceType) return null;
+    for (final candidate in <InterfaceType>[type, ...type.allSupertypes]) {
+      if (candidate.isDartCoreIterable) return candidate.typeArguments.single;
+    }
+    return null;
   }
 
   static bool _awaits(Expression body) {

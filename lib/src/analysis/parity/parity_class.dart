@@ -113,6 +113,14 @@ final class ParityClass {
     );
   }
 
+  /// Whether the code of the class cannot name [field], a private field
+  /// of a superclass declared in another library.
+  bool isHidden(FieldElement field) => field.isPrivate && field.library != element.library;
+
+  /// Whether a superclass declares a field that the class cannot name, so
+  /// that only `super.props(props)` gives it.
+  bool get hasHiddenInheritedFields => inheritedFields.any(isHidden);
+
   /// Whether [field] carries `@ParityIgnore()`.
   static bool isIgnored(FieldElement field) => field.metadata.annotations.any((annotation) {
     final constructor = annotation.element;

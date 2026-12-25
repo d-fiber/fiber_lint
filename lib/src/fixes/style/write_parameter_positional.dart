@@ -36,6 +36,7 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
 
 /// The quick fix of `single_parameter_positional`: writes the parameter
 /// positional, as `(bool isAllowed)` for `({required bool isAllowed})`,
@@ -44,8 +45,10 @@ import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 /// The fix follows the parameter through the package: the overrides of the
 /// method take it positional too, a `super.` parameter that passes to it
 /// becomes positional with it, and the calls of each of them lose their
-/// label. It reads the files of the package that name the parameter, so
-/// one fix changes every file that would no longer compile.
+/// label. It reads the files of the package that name the function or the
+/// parameter, so one fix changes every file that would no longer compile,
+/// and it is not offered when one of them tears the function off, as
+/// `final greet = hello;`, whose type would no longer match.
 final class WriteParameterPositional extends ResolvedCorrectionProducer {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.writeParameterPositional', DartFixKindPriority.standard, 'Make it positional');
@@ -70,9 +73,11 @@ final class WriteParameterPositional extends ResolvedCorrectionProducer {
     final parameter = function.formalParameters.single;
     final name = parameter.name;
     if (name == null || !parameter.isNamed) return;
-    final units = await _units(name);
+    final units = await _units(function: function, parameter: name);
     final related = _Related(function: function, parameter: parameter);
     related.grow(units);
+    final tornOff = TornOffFunctions.of(<CompilationUnit>[for (final unit in units) unit.unit]);
+    if (related.functions.any(tornOff.contains)) return;
     await _write(builder: builder, units: units, related: related);
   }
 
@@ -83,10 +88,11 @@ final class WriteParameterPositional extends ResolvedCorrectionProducer {
     _ => null,
   };
 
-  /// The resolved files of the package that hold [name], the file of the
-  /// diagnostic first: any other file can neither override the function nor
-  /// give the parameter by its name.
-  Future<List<ResolvedUnitResult>> _units(String name) async {
+  /// The resolved files of the package that hold the name of [function] or
+  /// of its [parameter], the file of the diagnostic first: any other file
+  /// can neither override the function, tear it off, nor give the parameter
+  /// by its name.
+  Future<List<ResolvedUnitResult>> _units({required ExecutableElement function, required String parameter}) async {
     final units = <ResolvedUnitResult>[unitResult];
     final session = unitResult.session;
     final provider = session.resourceProvider;
@@ -98,7 +104,8 @@ final class WriteParameterPositional extends ResolvedCorrectionProducer {
       } on Exception {
         continue;
       }
-      if (!content.contains(name)) continue;
+      final calledName = function is ConstructorElement ? function.enclosingElement.name : function.name;
+      if (!content.contains(parameter) && (calledName == null || !content.contains(calledName))) continue;
       final unit = await session.getResolvedUnit(path);
       if (unit is ResolvedUnitResult) {
         units.add(unit);

@@ -33,6 +33,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
@@ -48,7 +49,9 @@ import 'package:fiber_lint/src/analysis/names/boolean_name.dart';
 /// file is renamed with the rename of the editor, which is why the fix is
 /// offered in the editor only: the fix command leaves the name, as it may need
 /// another word, as `isDoneShown` rather than `isShowDone`. A negative name
-/// is renamed by hand, with its reads.
+/// is renamed by hand, with its reads, and so is a name whose new one is
+/// already taken in the file, the class or the library, which the rename
+/// would hide or collide with.
 final class RenameBoolean extends ResolvedCorrectionProducer {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.renameBoolean', DartFixKindPriority.standard, "Rename to '{0}'");
@@ -74,7 +77,7 @@ final class RenameBoolean extends ResolvedCorrectionProducer {
     final name = element?.name;
     if (element == null || name == null) return;
     final renamed = BooleanName(name).renamed;
-    if (renamed == null) return;
+    if (renamed == null || _isTaken(renamed)) return;
     final elements = _Elements.of(unit: unitResult.unit, element: element);
     final tokens = _Uses(elements);
     unitResult.unit.accept(tokens);
@@ -84,6 +87,23 @@ final class RenameBoolean extends ResolvedCorrectionProducer {
         builder.addSimpleReplacement(SourceRange(token.offset, token.length), renamed);
       }
     });
+  }
+
+  /// Whether [renamed] already names something the boolean would hide or
+  /// collide with: a declaration or a use in the file, a member of the
+  /// class of the boolean or of its supertypes, or a name of the library
+  /// and its imports.
+  bool _isTaken(String renamed) {
+    final scope = unitResult.libraryFragment.scope.lookup(renamed);
+    if (scope.getter != null || scope.setter != null) return true;
+    for (Token? token = unitResult.unit.beginToken; token != null && !token.isEof; token = token.next) {
+      if (token.lexeme == renamed) return true;
+    }
+    final owner = node.thisOrAncestorOfType<CompilationUnitMember>()?.declaredFragment?.element;
+    if (owner is! InterfaceElement) return false;
+    return <InterfaceType>[owner.thisType, ...owner.allSupertypes].any(
+      (type) => type.getGetter(renamed) != null || type.getSetter(renamed) != null || type.getMethod(renamed) != null,
+    );
   }
 
   static Element? _declaredElement(AstNode? node) {

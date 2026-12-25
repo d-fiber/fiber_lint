@@ -112,9 +112,7 @@ final class ArrowBody {
         return ArrowBody(body: body, expression: future, isAsyncDropped: true, isSemicolonNeeded: isSemicolonNeeded);
       }
     }
-    if (!isReturningValue &&
-        declared != null &&
-        !_acceptsResult(body: body, declared: declared, result: expression.staticType, typeSystem: typeSystem)) {
+    if (!isReturningValue && !_dropsResult(body: body, declared: declared, result: expression.staticType)) {
       return null;
     }
     return ArrowBody(body: body, expression: expression, isAsyncDropped: false, isSemicolonNeeded: isSemicolonNeeded);
@@ -175,21 +173,18 @@ final class ArrowBody {
     _ => false,
   };
 
-  /// Whether a function declared to return [declared] may return [result],
-  /// the value of the one expression of [body], once written with `=>`.
-  static bool _acceptsResult({
-    required FunctionBody body,
-    required DartType declared,
-    required DartType? result,
-    required TypeSystem typeSystem,
-  }) {
-    if (result == null || result is DynamicType) return true;
-    if (!body.isAsynchronous) {
-      return declared is VoidType || declared is DynamicType || typeSystem.isAssignableTo(result, declared);
-    }
-    if (result is VoidType) return true;
-    final value = declared is InterfaceType && declared.isDartAsyncFuture ? declared.typeArguments.single : declared;
-    return typeSystem.isAssignableTo(result, value) || typeSystem.isAssignableTo(result, declared);
+  /// Whether the function of [body] gives nothing to its caller once its
+  /// one expression, of type [result], becomes its `=>` body: the block
+  /// returned no value, so the arrow keeps its meaning only when the value
+  /// is void, or when the function is declared to return [declared] `void`,
+  /// `Future<void>` or `FutureOr<void>`. A function returning `dynamic`, a
+  /// nullable type or a type parameter would return the value where the
+  /// block returned `null`.
+  static bool _dropsResult({required FunctionBody body, required DartType? declared, required DartType? result}) {
+    if (result == null || result is VoidType || result is NeverType || result.isDartCoreNull) return true;
+    if (declared is VoidType) return true;
+    if (!body.isAsynchronous || declared is! InterfaceType) return false;
+    return (declared.isDartAsyncFuture || declared.isDartAsyncFutureOr) && declared.typeArguments.single is VoidType;
   }
 
   /// Whether the `=>` body of [body] ends with `;`.

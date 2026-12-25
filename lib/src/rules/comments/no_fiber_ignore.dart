@@ -42,7 +42,7 @@ import 'package:fiber_lint/src/analysis/comments/ignore_comment.dart';
 /// Bad, then good:
 ///
 /// ```dart
-/// // ignore: fiber_lints/prefer_arrow_body
+/// // ignore: fiber_lint/prefer_arrow_body
 /// int twice(int value) {
 ///   return value * 2;
 /// }
@@ -51,7 +51,8 @@ import 'package:fiber_lint/src/analysis/comments/ignore_comment.dart';
 /// ```
 ///
 /// Each code of the comment that names a Fiber plugin, a plugin whose name
-/// starts with `fiber` and ends with `_lints`, is reported, and so
+/// starts with `fiber` and ends with `_lint` or `_lints`, as `fiber_lint`
+/// or `fiber_app_lints`, is reported, and so
 /// is `type=lint`, which silences every lint rule at once. The codes of
 /// Dart itself, as `// ignore: unused_element`, stay: they never silence a
 /// rule of a plugin. Generated `*.g.dart` files are not checked.
@@ -65,8 +66,8 @@ final class NoFiberIgnore extends AnalysisRule {
   );
 
   /// The plugins of Fiber, whose names start with `fiber` and end with
-  /// `_lints`.
-  static final RegExp _fiberPlugin = RegExp(r'^fiber(?:_\w+)?_lints$', caseSensitive: false);
+  /// `_lint` or `_lints`, as `fiber_lint` and `fiber_app_lints`.
+  static final RegExp _fiberPlugin = RegExp(r'^fiber(?:_\w+)?_lints?$', caseSensitive: false);
 
   /// The rule, as the plugin registers it.
   NoFiberIgnore()
