@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
+import 'package:fiber_lint/src/base/fix/package_files.dart';
 import 'package:fiber_lint/src/base/fix/quick_fix.dart';
 import 'package:fiber_lint/src/fixes/parameters/related_functions.dart';
 
@@ -43,7 +43,7 @@ import 'package:fiber_lint/src/fixes/parameters/related_functions.dart';
 /// reads the files that may use them, grows them with their overrides,
 /// and is not offered when a file tears one of them off, whose type would
 /// no longer match.
-abstract class ParameterKindFix extends AutomaticFix {
+abstract class ParameterKindFix extends AutomaticFix with PackageFiles {
   /// The fix of kind [fixKind] for the diagnostic of [context].
   ParameterKindFix({required super.context, required super.fixKind});
 
@@ -56,7 +56,7 @@ abstract class ParameterKindFix extends AutomaticFix {
     final function = _functionOf(node.thisOrAncestorOfType<FormalParameterList>());
     final related = function == null ? null : relatedTo(function);
     if (related == null) return;
-    final units = await _unitsUsing(related);
+    final units = await resolvedFilesWhere(related.mayUse);
     if (!related.grow(units) || !related.isWritable) return;
     final tornOff = TornOffFunctions.of(<CompilationUnit>[for (final unit in units) unit.unit]);
     if (related.functions.any(tornOff.contains)) return;
@@ -78,27 +78,4 @@ abstract class ParameterKindFix extends AutomaticFix {
     final ConstructorDeclaration constructor => constructor.declaredFragment?.element,
     _ => null,
   };
-
-  /// The file of the diagnostic, then the files of the package that may
-  /// use the functions of [related].
-  Future<List<ResolvedUnitResult>> _unitsUsing(RelatedFunctions related) async {
-    final units = <ResolvedUnitResult>[unitResult];
-    final session = unitResult.session;
-    final provider = session.resourceProvider;
-    for (final path in session.analysisContext.contextRoot.analyzedFiles()) {
-      if (!path.endsWith('.dart') || path == unitResult.path) continue;
-      final String content;
-      try {
-        content = provider.getFile(path).readAsStringSync();
-      } on Exception {
-        continue;
-      }
-      if (!related.mayUse(content)) continue;
-      final unit = await session.getResolvedUnit(path);
-      if (unit is ResolvedUnitResult) {
-        units.add(unit);
-      }
-    }
-    return units;
-  }
 }

@@ -28,13 +28,12 @@
 // in legal action.
 
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
-import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
-import 'package:analyzer/file_system/file_system.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/src/base/fix/package_files.dart';
 import 'package:fiber_lint/src/base/fix/quick_fix.dart';
 import 'package:fiber_lint/src/rules/style/extension_name_suffix.dart';
 
@@ -43,7 +42,7 @@ import 'package:fiber_lint/src/rules/style/extension_name_suffix.dart';
 /// `TasksGetters(state).total` or `show TasksGetters`, part files included.
 /// It is not offered when the new name is already taken where the
 /// extension is declared.
-final class AddExtensionSuffix extends AutomaticFix {
+final class AddExtensionSuffix extends AutomaticFix with PackageFiles {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.addExtensionSuffix',
@@ -63,7 +62,7 @@ final class AddExtensionSuffix extends AutomaticFix {
     final renamed = '${name.lexeme}${ExtensionNameSuffix.suffix}';
     final scope = unitResult.libraryFragment.scope.lookup(renamed);
     if (scope.getter != null || scope.setter != null) return;
-    for (final unit in await _units(name.lexeme)) {
+    for (final unit in await resolvedFilesWhere((content) => content.contains(name.lexeme))) {
       final uses = _Uses(element);
       if (element != null) {
         unit.unit.accept(uses);
@@ -76,29 +75,6 @@ final class AddExtensionSuffix extends AutomaticFix {
         }
       });
     }
-  }
-
-  /// The resolved files of the package that hold [name], the file of the
-  /// diagnostic first: any other file cannot name the extension.
-  Future<List<ResolvedUnitResult>> _units(String name) async {
-    final units = <ResolvedUnitResult>[unitResult];
-    final session = unitResult.session;
-    final provider = session.resourceProvider;
-    for (final path in session.analysisContext.contextRoot.analyzedFiles()) {
-      if (!path.endsWith('.dart') || path == unitResult.path) continue;
-      final String content;
-      try {
-        content = provider.getFile(path).readAsStringSync();
-      } on FileSystemException {
-        continue;
-      }
-      if (!content.contains(name)) continue;
-      final unit = await session.getResolvedUnit(path);
-      if (unit is ResolvedUnitResult) {
-        units.add(unit);
-      }
-    }
-    return units;
   }
 }
 

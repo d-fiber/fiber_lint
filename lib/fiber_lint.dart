@@ -31,14 +31,18 @@
 /// plugin registers them with, next to its own rules, and what the rules of
 /// a plugin are built on: `CodeRule` and its `RuleVisitor`, the quick fixes
 /// `AutomaticFix`, `SingleLocationFix` and `AcrossFilesFix` with their
-/// `TextEdit`s, and the reading both plugins share, the `ArrowBody` of
-/// `prefer_arrow_body`, a `RawLogCall`, a `TextName` and its quick fix
-/// `WriteNameInSnakeCase`.
+/// `TextEdit`s and the `PackageFiles` they may edit, and the reading both
+/// plugins share: the `ArrowBody` of `prefer_arrow_body`, a `LibraryCache`,
+/// the annotation names of an element, a `RawLogCall`, a `TextName` and its
+/// quick fix `WriteNameInSnakeCase`.
 library;
 
 export 'package:fiber_lint/src/analysis/functions/arrow_body.dart' show ArrowBody;
+export 'package:fiber_lint/src/analysis/library/library_cache.dart';
 export 'package:fiber_lint/src/analysis/logs/raw_log_call.dart';
+export 'package:fiber_lint/src/analysis/members/annotation_names.dart';
 export 'package:fiber_lint/src/analysis/names/text_name.dart';
+export 'package:fiber_lint/src/base/fix/package_files.dart';
 export 'package:fiber_lint/src/base/fix/quick_fix.dart';
 export 'package:fiber_lint/src/base/fix/text_edit.dart';
 export 'package:fiber_lint/src/base/rule/code_rule.dart';
