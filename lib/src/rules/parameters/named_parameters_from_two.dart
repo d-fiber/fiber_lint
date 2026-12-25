@@ -33,6 +33,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
+import 'package:fiber_lint/src/analysis/library/library_cache.dart';
+import 'package:fiber_lint/src/analysis/members/annotation_names.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
@@ -109,19 +111,10 @@ final class NamedParametersFromTwo extends CodeRule {
 
 /// Reports the declarations that break [NamedParametersFromTwo].
 final class _Visitor extends RuleVisitor<NamedParametersFromTwo> {
-  LibraryElement? _library;
-  TornOffFunctions? _tornOff;
+  /// The functions of the library that are torn off, read once per library.
+  final LibraryCache<TornOffFunctions> _tornOff = LibraryCache<TornOffFunctions>(TornOffFunctions.of);
 
   _Visitor({required super.rule, required super.context});
-
-  /// The functions of the library that are torn off, read once per library.
-  TornOffFunctions get _tornOffFunctions {
-    final library = context.libraryElement;
-    final cached = _tornOff;
-    if (cached != null && identical(library, _library)) return cached;
-    _library = library;
-    return _tornOff = TornOffFunctions.of(<CompilationUnit>[for (final unit in context.allUnits) unit.unit]);
-  }
 
   @override
   void visitFunctionDeclaration(FunctionDeclaration node) {
@@ -146,7 +139,8 @@ final class _Visitor extends RuleVisitor<NamedParametersFromTwo> {
 
   @override
   void visitConstructorDeclaration(ConstructorDeclaration node) {
-    if (node.externalKeyword != null || _isService(node.declaredFragment?.element.enclosingElement)) return;
+    final owner = node.declaredFragment?.element.enclosingElement;
+    if (node.externalKeyword != null || (owner?.isAnnotatedWithAny(_service) ?? false)) return;
     final type = node.typeName?.name ?? '';
     final name = node.name?.lexeme;
     _check(parameters: node.parameters, name: name == null ? type : '$type.$name', function: null);
@@ -166,7 +160,7 @@ final class _Visitor extends RuleVisitor<NamedParametersFromTwo> {
         function.returnType.isDartCoreInt) {
       return true;
     }
-    return _tornOffFunctions.contains(function);
+    return _tornOff.of(context).contains(function);
   }
 
   void _check({required FormalParameterList? parameters, required String name, required ExecutableElement? function}) {
@@ -192,12 +186,6 @@ final class _Visitor extends RuleVisitor<NamedParametersFromTwo> {
     return '{${named.join(', ')}}';
   }
 
-  /// Whether [owner] is a class annotated with `@Service()`.
-  static bool _isService(Element? owner) =>
-      owner != null &&
-      owner.metadata.annotations.any((annotation) {
-        final element = annotation.element;
-        final type = element is ConstructorElement ? element.enclosingElement : element;
-        return type?.name == 'Service';
-      });
+  /// The annotation of a service, whose constructor the build calls.
+  static const List<String> _service = <String>['Service'];
 }

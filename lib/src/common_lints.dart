@@ -28,34 +28,34 @@
 // in legal action.
 
 import 'package:fiber_lint/src/fixes/comments/remove_fiber_ignore.dart';
+import 'package:fiber_lint/src/fixes/parameters/rename_to_wildcard.dart';
+import 'package:fiber_lint/src/fixes/parameters/write_parameter_positional.dart';
+import 'package:fiber_lint/src/fixes/parameters/write_parameters_named.dart';
 import 'package:fiber_lint/src/fixes/parity/write_parity_props.dart';
 import 'package:fiber_lint/src/fixes/style/add_extension_suffix.dart';
 import 'package:fiber_lint/src/fixes/style/convert_to_arrow_body.dart';
 import 'package:fiber_lint/src/fixes/style/move_fields_first.dart';
 import 'package:fiber_lint/src/fixes/style/remove_blank_line.dart';
 import 'package:fiber_lint/src/fixes/style/rename_boolean.dart';
-import 'package:fiber_lint/src/fixes/style/rename_to_wildcard.dart';
 import 'package:fiber_lint/src/fixes/style/write_guard_on_one_line.dart';
 import 'package:fiber_lint/src/fixes/style/write_map.dart';
-import 'package:fiber_lint/src/fixes/style/write_parameter_positional.dart';
-import 'package:fiber_lint/src/fixes/style/write_parameters_named.dart';
 import 'package:fiber_lint/src/lint.dart';
 import 'package:fiber_lint/src/rules/comments/no_fiber_ignore.dart';
 import 'package:fiber_lint/src/rules/imports/import_through_umbrella.dart';
 import 'package:fiber_lint/src/rules/logging/use_log.dart';
+import 'package:fiber_lint/src/rules/parameters/named_parameters_from_two.dart';
+import 'package:fiber_lint/src/rules/parameters/positional_callback_parameters.dart';
+import 'package:fiber_lint/src/rules/parameters/single_parameter_positional.dart';
+import 'package:fiber_lint/src/rules/parameters/unused_callback_parameter.dart';
 import 'package:fiber_lint/src/rules/parity/parity_missing_prop.dart';
 import 'package:fiber_lint/src/rules/parity/parity_unknown_prop.dart';
 import 'package:fiber_lint/src/rules/style/boolean_name_is.dart';
 import 'package:fiber_lint/src/rules/style/extension_name_suffix.dart';
 import 'package:fiber_lint/src/rules/style/fields_first.dart';
 import 'package:fiber_lint/src/rules/style/guard_on_one_line.dart';
-import 'package:fiber_lint/src/rules/style/named_parameters_from_two.dart';
 import 'package:fiber_lint/src/rules/style/no_blank_line_between_fields.dart';
-import 'package:fiber_lint/src/rules/style/positional_callback_parameters.dart';
 import 'package:fiber_lint/src/rules/style/prefer_arrow_body.dart';
 import 'package:fiber_lint/src/rules/style/prefer_map_over_collection_for.dart';
-import 'package:fiber_lint/src/rules/style/single_parameter_positional.dart';
-import 'package:fiber_lint/src/rules/style/unused_callback_parameter.dart';
 import 'package:fiber_lint/src/rules/types/no_records.dart';
 import 'package:fiber_lint/src/rules/types/single_value_holder.dart';
 
