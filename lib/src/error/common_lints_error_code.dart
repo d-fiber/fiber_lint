@@ -46,6 +46,18 @@ enum CommonLintsErrorCode {
   /// A file or a folder given to fix does not exist.
   targetNotFound,
 
+  /// A file or a folder given to fix is not inside the package, as `..` or
+  /// an absolute path elsewhere: the fix never writes out of the package.
+  targetOutsidePackage,
+
+  /// A file of the package could not be written, as a read-only file: the
+  /// files of that pass are put back as they were.
+  writeFailed,
+
+  /// The quick fixes of a pass gave the package new compile errors: the
+  /// files of that pass are put back as they were.
+  fixBrokeCode,
+
   /// `dart fix` could not add or remove the `const` keywords of the package.
   dartFixFailed,
 }

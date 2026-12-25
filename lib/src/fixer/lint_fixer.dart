@@ -61,6 +61,12 @@ import 'package:path/path.dart' as p;
 /// positional: those edits are applied with it, even in a file left out of
 /// the targets, so that the package still compiles.
 ///
+/// Only the files of the package are written: a target out of it, as `..`,
+/// is refused, and a file linked from elsewhere is left alone. When the
+/// quick fixes of a pass give the package new compile errors, or a file
+/// cannot be written, the files of that pass are put back as they were and
+/// the fix stops with a `CommonLintsException`.
+///
 /// ```dart
 /// final report = await LintFixer(
 ///   directory: Directory.current,
@@ -76,7 +82,15 @@ final class LintFixer {
   /// The root of the package.
   final Directory directory;
   final Map<String, List<FixFactory>> _fixes;
-  final Set<String> _edited = <String>{};
+  final List<String> _edited = <String>[];
+
+  /// The text of each file before the last pass of quick fixes wrote it,
+  /// put back when that pass gave the package new compile errors.
+  Map<String, String> _before = <String, String>{};
+
+  /// The compile errors of the package before the last pass of quick fixes,
+  /// counted by file and by code.
+  Map<String, int> _errorsBefore = <String, int>{};
 
   /// A fixer of the package in [directory] for the rules of [lints].
   LintFixer({required this.directory, required List<Lint> lints})
@@ -85,13 +99,23 @@ final class LintFixer {
           if (lint.fixes.isNotEmpty) lint.rule.name: lint.fixes,
       };
 
+  /// The root of the package, its links resolved.
+  String get _root => _resolved(p.normalize(directory.absolute.path));
+
   /// Fixes the files and folders of [targets], relative to [directory], or
   /// the whole package when [targets] is empty.
+  ///
+  /// Throws a [CommonLintsException] when a target does not exist or is
+  /// out of the package, when a file cannot be written, or when the quick
+  /// fixes of a pass give the package new compile errors: the files of
+  /// that pass are then put back as they were.
   Future<FixReport> fix([List<String> targets = const <String>[]]) async {
     final roots = <String>[for (final target in targets) _absolute(target)];
     final fixes = <AppliedFix>[];
-    for (var pass = 0; pass < maxPasses; pass++) {
+    for (var pass = 0; pass <= maxPasses; pass++) {
       final diagnostics = await AnalysisRun(directory).diagnostics();
+      _checkNoNewErrors(diagnostics);
+      if (pass == maxPasses) break;
       final targeted = <ReportedDiagnostic>[
         for (final diagnostic in diagnostics)
           if (_isTarget(path: diagnostic.path, roots: roots)) diagnostic,
@@ -105,6 +129,7 @@ final class LintFixer {
           if (DartFixRun.codes.contains(diagnostic.code)) diagnostic,
       ];
       if (fixable.isEmpty && constFixable.isEmpty) break;
+      _errorsBefore = _errorsOf(diagnostics);
       final applied = <AppliedFix>[
         if (fixable.isNotEmpty) ...await _pass(fixable),
         if (constFixable.isNotEmpty) ...await _constPass(roots: roots, diagnostics: constFixable),
@@ -125,11 +150,74 @@ final class LintFixer {
         message: '$target does not exist in ${directory.path}.',
       );
     }
+    final root = _root;
+    final resolved = _resolved(path);
+    if (resolved != root && !p.isWithin(root, resolved)) {
+      throw CommonLintsException(
+        code: CommonLintsErrorCode.targetOutsidePackage,
+        message: '$target is not inside the package ${directory.path}: only its own files are fixed.',
+      );
+    }
     return path;
   }
 
+  /// [path] with its links resolved, or [path] itself when it cannot be.
+  static String _resolved(String path) {
+    try {
+      return p.normalize(File(path).resolveSymbolicLinksSync());
+    } on FileSystemException {
+      return path;
+    }
+  }
+
+  /// Whether [path], its links resolved, is a file of the package.
+  bool _isInPackage(String path) => p.isWithin(_root, _resolved(path));
+
   bool _isTarget({required String path, required List<String> roots}) =>
       roots.isEmpty || roots.any((root) => root == path || p.isWithin(root, path));
+
+  /// The compile errors of [diagnostics], counted by file and by code.
+  static Map<String, int> _errorsOf(List<ReportedDiagnostic> diagnostics) {
+    final errors = <String, int>{};
+    for (final diagnostic in diagnostics) {
+      if (diagnostic.isError) {
+        final key = '${diagnostic.path}: ${diagnostic.code}';
+        errors[key] = (errors[key] ?? 0) + 1;
+      }
+    }
+    return errors;
+  }
+
+  /// Puts back the files of the last pass of quick fixes and throws when
+  /// [diagnostics] hold a compile error that was not there before it.
+  void _checkNoNewErrors(List<ReportedDiagnostic> diagnostics) {
+    final before = _before;
+    if (before.isEmpty) return;
+    _before = <String, String>{};
+    final added = <String>[
+      for (final entry in _errorsOf(diagnostics).entries)
+        if (entry.value > (_errorsBefore[entry.key] ?? 0)) entry.key,
+    ];
+    if (added.isEmpty) return;
+    _restore(before);
+    throw CommonLintsException(
+      code: CommonLintsErrorCode.fixBrokeCode,
+      message:
+          'The quick fixes gave the package new compile errors (${added.join(', ')}), '
+          'so the files they changed in that pass were put back as they were.',
+    );
+  }
+
+  /// Writes back the text of each file of [contents].
+  static void _restore(Map<String, String> contents) {
+    for (final entry in contents.entries) {
+      try {
+        File(entry.key).writeAsStringSync(entry.value);
+      } on FileSystemException {
+        continue;
+      }
+    }
+  }
 
   Future<List<AppliedFix>> _constPass({
     required List<String> roots,
@@ -171,15 +259,34 @@ final class LintFixer {
         }
         applied.add(AppliedFix(code: fix.code, path: fix.path));
       }
-      for (final entry in edited.entries) {
-        final file = File(entry.key);
-        file.writeAsStringSync(FileFix.apply(content: file.readAsStringSync(), fixes: entry.value));
-        _edited.add(entry.key);
-      }
+      _write(edited);
     } finally {
       await collection.dispose();
     }
     return applied;
+  }
+
+  /// Applies the fixes of each file of [edited], all or none: when a file
+  /// cannot be read or written, the files already written are put back.
+  void _write(Map<String, List<FileFix>> edited) {
+    final before = <String, String>{};
+    try {
+      for (final entry in edited.entries) {
+        final file = File(entry.key);
+        final content = file.readAsStringSync();
+        before[entry.key] = content;
+        file.writeAsStringSync(FileFix.apply(content: content, fixes: entry.value));
+        if (!_edited.contains(entry.key)) _edited.add(entry.key);
+      }
+    } on FileSystemException catch (error) {
+      _restore(before);
+      throw CommonLintsException(
+        code: CommonLintsErrorCode.writeFailed,
+        message: '${error.path ?? 'A file'} could not be written: ${error.message}. Nothing of that pass was kept.',
+        cause: error,
+      );
+    }
+    _before = before;
   }
 
   Future<List<PackageFix>> _fixesIn({
@@ -187,6 +294,7 @@ final class LintFixer {
     required String path,
     required List<ReportedDiagnostic> diagnostics,
   }) async {
+    if (!_isInPackage(path)) return const <PackageFix>[];
     final session = collection.contextFor(path).currentSession;
     final library = await session.getResolvedLibraryContaining(path);
     if (library is! ResolvedLibraryResult) return const <PackageFix>[];
@@ -203,8 +311,9 @@ final class LintFixer {
   }
 
   /// The first fix of [diagnostic] that changes the code, with its edits in
-  /// every file of the package it touches; a file out of the package is
-  /// never written.
+  /// every file of the package it touches. A fix that would write a file
+  /// out of the package, through a link too, is left out: the package
+  /// would no longer match its other files.
   Future<PackageFix?> _fix({
     required ResolvedLibraryResult library,
     required ResolvedUnitResult unit,
@@ -222,18 +331,21 @@ final class LintFixer {
       );
       final builder = ChangeBuilder(session: unit.session);
       await producer.compute(builder);
-      final root = p.normalize(directory.absolute.path);
       final own = <SourceEdit>[];
       final others = <FileFix>[];
+      var isOutside = false;
       for (final fileEdit in builder.sourceChange.edits) {
+        if (fileEdit.edits.isEmpty) continue;
         if (fileEdit.file == unit.path) {
           own.addAll(fileEdit.edits);
-        } else if (p.isWithin(root, fileEdit.file) && fileEdit.edits.isNotEmpty) {
+        } else if (_isInPackage(fileEdit.file)) {
           others.add(FileFix(code: diagnostic.code, path: fileEdit.file, edits: fileEdit.edits));
+        } else {
+          isOutside = true;
         }
       }
       final fix = FileFix(code: diagnostic.code, path: unit.path, edits: own);
-      if (own.isNotEmpty && fix.changes(unit.content)) return PackageFix(<FileFix>[fix, ...others]);
+      if (!isOutside && own.isNotEmpty && fix.changes(unit.content)) return PackageFix(<FileFix>[fix, ...others]);
     }
     return null;
   }

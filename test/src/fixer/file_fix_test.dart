@@ -47,6 +47,18 @@ void main() {
     expect(touches, <bool>[true, false, true]);
   });
 
+  test('an edit that starts where another one ends does not touch it', () {
+    // Arrange
+    final first = _fix(offset: 0, length: 20);
+    final next = _fix(offset: 20, length: 5);
+
+    // Act
+    final touches = <bool>[first.touches(next), next.touches(first)];
+
+    // Assert
+    expect(touches, <bool>[false, false]);
+  });
+
   test('two insertions of indented members at the same place do not touch', () {
     // Arrange
     FileFix insertion(String text) =>

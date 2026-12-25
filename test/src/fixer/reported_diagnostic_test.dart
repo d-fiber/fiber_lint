@@ -52,6 +52,28 @@ void main() {
     expect(diagnostic?.path, '/project/app/lib/main.dart');
     expect(diagnostic?.offset, 30);
     expect(diagnostic?.length, 13);
+    expect(diagnostic?.isError, isFalse);
+  });
+
+  test('a compile error of dart analyze is told apart', () {
+    // Arrange
+    const json = <String, Object?>{
+      'code': 'undefined_identifier',
+      'severity': 'ERROR',
+      'location': <String, Object?>{
+        'file': '/project/app/lib/main.dart',
+        'range': <String, Object?>{
+          'start': <String, Object?>{'offset': 30},
+          'end': <String, Object?>{'offset': 43},
+        },
+      },
+    };
+
+    // Act
+    final diagnostic = ReportedDiagnostic.fromJson(json);
+
+    // Assert
+    expect(diagnostic?.isError, isTrue);
   });
 
   test('an entry of another shape is skipped', () {
