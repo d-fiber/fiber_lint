@@ -42,8 +42,17 @@ final class ReportedDiagnostic {
   /// How many characters it covers.
   final int length;
 
+  /// Whether it is a compile error, which the fix must never add.
+  final bool isError;
+
   /// The diagnostic [code] on [length] characters from [offset] in [path].
-  const ReportedDiagnostic({required this.code, required this.path, required this.offset, required this.length});
+  const ReportedDiagnostic({
+    required this.code,
+    required this.path,
+    required this.offset,
+    required this.length,
+    this.isError = false,
+  });
 
   /// The diagnostic of [json], one entry of `diagnostics` in the report of
   /// `dart analyze --format=json`, or `null` when an entry has another
@@ -56,7 +65,13 @@ final class ReportedDiagnostic {
         'range': {'start': {'offset': final int start}, 'end': {'offset': final int end}},
       },
     }) {
-      return ReportedDiagnostic(code: code, path: path, offset: start, length: end - start);
+      return ReportedDiagnostic(
+        code: code,
+        path: path,
+        offset: start,
+        length: end - start,
+        isError: json['severity'] == 'ERROR',
+      );
     }
     return null;
   }

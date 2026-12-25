@@ -80,6 +80,17 @@ Widget title() {
     await assertNoDiagnostics(code);
   }
 
+  /// Asserts that the rule reports nothing in [code], whatever Dart itself
+  /// reports, such as a nullable function that ends without a value.
+  Future<void> _assertNoLint(String code) async {
+    newFile(testFilePath, code);
+    final unit = await resolveFile(testFilePath);
+    expect(<String>[
+      for (final diagnostic in unit.diagnostics)
+        if (diagnostic.diagnosticCode.lowerCaseName == rule.name) diagnostic.message,
+    ], isEmpty);
+  }
+
   /// Asserts one diagnostic on the body that starts at [start] in [code]
   /// and ends at the first `}` after it, its correction holding [message].
   Future<void> _assertBody({required String code, required String start, required String message}) {
@@ -314,12 +325,60 @@ ${_api}void build() =>
     const code =
         '''
 ${_api}void build() => later(() {
+  save();
+});
+''';
+
+    // Assert
+    await _assertBody(code: code, start: '{\n  save', message: "'=> save()'");
+  }
+
+  Future<void> test_callbackOfAGenericParameterThatWouldReturnTheValue() async {
+    // Arrange
+    const code =
+        '''
+${_api}T run<T>(T Function() callback) => callback();
+
+String? label() => run(() {
   count();
 });
 ''';
 
     // Assert
-    await _assertBody(code: code, start: '{\n  count', message: "'=> count()'");
+    await _assertNoLint(code);
+  }
+
+  Future<void> test_callbackWhoseNullResultIsRead() async {
+    // Arrange
+    const code = '''
+final List<int> stack = <int>[1, 2];
+
+Object? pop(Object? Function() callback) => callback();
+
+Object? popped() => pop(() {
+  stack.removeLast();
+});
+''';
+
+    // Assert
+    await _assertNoLint(code);
+  }
+
+  Future<void> test_methodReturningDynamicOrNullable() async {
+    // Assert
+    await _assertNoLint('''
+final class Counter {
+  int value = 0;
+
+  dynamic bump() {
+    value++;
+  }
+
+  int? next() {
+    value++;
+  }
+}
+''');
   }
 
   Future<void> test_commentBeforeTheBlockOfAnAsyncBody() async {

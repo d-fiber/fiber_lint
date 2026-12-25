@@ -55,7 +55,9 @@ import 'package:fiber_lint/src/analysis/control/collection_for.dart';
 ///
 /// Only a literal whose one element is `for (final x in iterable) value` is
 /// reported: one with an `if`, a spread, a nested `for`, another element,
-/// or an `await`, is left alone. A set literal is written
+/// or an `await`, is left alone, and so is a loop whose variable declares a
+/// type the elements do not have, as `for (final String name in values)`
+/// over a `List<dynamic>`, which casts each element where `map` would not. A set literal is written
 /// with `.toSet()`.
 ///
 /// The quick fix writes the `map`, with its type argument only when the

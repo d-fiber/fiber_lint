@@ -102,7 +102,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   @override
   void visitFieldDeclaration(FieldDeclaration node) {
     if ((context.currentUnit?.file.path ?? '').endsWith('.g.dart')) return;
-    if (ServiceClass.isImplementation(node.parent?.parent)) return;
+    if (isServiceImplementation(node.parent?.parent)) return;
     final members = FieldOrder.membersOf(node.parent);
     final first = members.indexWhere((member) => member is! FieldDeclaration);
     if (first < 0 || members.indexOf(node) < first) return;

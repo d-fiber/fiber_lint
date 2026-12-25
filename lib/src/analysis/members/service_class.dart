@@ -30,42 +30,33 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 
-/// Whether a class is the implementation of a service: marked `@Service()`,
-/// or extending `ServiceImpl`.
+/// The packages that declare `@Service` and `ServiceImpl`: for the apps, and
+/// for the services of the web projects.
+const List<String> _servicePackages = <String>['fiber_services', 'fiber_web_services'];
+
+/// Whether [node] is the implementation of a service: a class marked
+/// `@Service()`, or extending `ServiceImpl`.
 ///
 /// Another rule orders the members of such a class, with a field below its
 /// constructor, so a rule about the order of members leaves it alone:
 ///
 /// ```dart
-/// if (ServiceClass.isImplementation(node.parent?.parent)) return;
+/// if (isServiceImplementation(node.parent?.parent)) return;
 /// ```
-// ignore: avoid_classes_with_only_static_members
-abstract final class ServiceClass {
-  /// The package that declares `@Service` and `ServiceImpl` for the apps.
-  static const String fiberServices = 'fiber_services';
+bool isServiceImplementation(AstNode? node) {
+  if (node is! ClassDeclaration) return false;
+  final isAnnotated = node.metadata.any((annotation) {
+    final annotated = annotation.element;
+    final type = annotated is ConstructorElement ? annotated.enclosingElement : annotated;
+    return type?.name == 'Service' && _isFromFiberServices(type);
+  });
+  if (isAnnotated) return true;
+  final element = node.declaredFragment?.element;
+  return element != null &&
+      element.allSupertypes.any((type) => type.element.name == 'ServiceImpl' && _isFromFiberServices(type.element));
+}
 
-  /// The package that declares them for the services of the web projects.
-  static const String fiberWebServices = 'fiber_web_services';
-
-  /// Whether [node] is a class marked `@Service()` or extending
-  /// `ServiceImpl`.
-  static bool isImplementation(AstNode? node) {
-    if (node is! ClassDeclaration) return false;
-    final isAnnotated = node.metadata.any((annotation) {
-      final annotated = annotation.element;
-      final type = annotated is ConstructorElement ? annotated.enclosingElement : annotated;
-      return type?.name == 'Service' && _isFromFiberServices(type);
-    });
-    if (isAnnotated) return true;
-    final element = node.declaredFragment?.element;
-    return element != null &&
-        element.allSupertypes.any((type) => type.element.name == 'ServiceImpl' && _isFromFiberServices(type.element));
-  }
-
-  static bool _isFromFiberServices(Element? element) {
-    final uri = element?.library?.uri;
-    return uri != null &&
-        uri.isScheme('package') &&
-        (uri.pathSegments.first == fiberServices || uri.pathSegments.first == fiberWebServices);
-  }
+bool _isFromFiberServices(Element? element) {
+  final uri = element?.library?.uri;
+  return uri != null && uri.isScheme('package') && _servicePackages.contains(uri.pathSegments.first);
 }

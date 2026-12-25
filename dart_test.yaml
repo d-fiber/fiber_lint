@@ -1,0 +1,3 @@
+tags:
+  slow:
+    skip: Measures the time of the rules on huge libraries; run it with `dart test --run-skipped --tags slow`.

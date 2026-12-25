@@ -127,3 +127,28 @@ final class MakeFinalWithHelper extends ResolvedCorrectionProducer {
     });
   }
 }
+
+/// Writes `vra` in place of the `var` of a local, as a fix that breaks the
+/// code it changes.
+final class WriteBrokenCode extends ResolvedCorrectionProducer {
+  /// The kind of the fix.
+  static const FixKind kind = FixKind('test.fix.writeBrokenCode', DartFixKindPriority.standard, 'Break the code');
+
+  /// The fix for the diagnostic of [context].
+  WriteBrokenCode({required super.context});
+
+  @override
+  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
+
+  @override
+  FixKind get fixKind => kind;
+
+  @override
+  Future<void> compute(ChangeBuilder builder) async {
+    final keyword = node.thisOrAncestorOfType<VariableDeclarationList>()?.keyword;
+    if (keyword == null || keyword.lexeme != 'var') return;
+    await builder.addDartFileEdit(file, (builder) {
+      builder.addSimpleReplacement(SourceRange(keyword.offset, keyword.length), 'vra');
+    });
+  }
+}

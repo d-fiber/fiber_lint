@@ -35,6 +35,7 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
 
 /// The quick fix of `named_parameters_from_two`: writes the positional
 /// parameters named, `required` when they were required, as
@@ -45,7 +46,10 @@ import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 /// method take the parameters named too, a `super.` parameter that passes
 /// to one of them becomes named with it, and the calls of each of them get
 /// their labels. It is not offered when an override names a parameter
-/// otherwise, since a named parameter keeps one name.
+/// otherwise, since a named parameter keeps one name, when a parameter is
+/// private or the wildcard `_`, which a named parameter cannot be, or when
+/// a file of the package tears the function off, as `list.sort(compare)`,
+/// whose type would no longer match.
 final class WriteParametersNamed extends ResolvedCorrectionProducer {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.writeParametersNamed', DartFixKindPriority.standard, 'Make them named');
@@ -71,6 +75,9 @@ final class WriteParametersNamed extends ResolvedCorrectionProducer {
     final units = await _units(function);
     final related = _Related(function: function);
     if (!related.grow(units)) return;
+    if (related.names.any((name) => name == null || name.startsWith('_'))) return;
+    final tornOff = TornOffFunctions.of(<CompilationUnit>[for (final unit in units) unit.unit]);
+    if (related.functions.any(tornOff.contains)) return;
     for (final unit in units) {
       final edits = _Edits(related: related, content: unit.content);
       unit.unit.accept(edits);

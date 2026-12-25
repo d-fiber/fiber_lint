@@ -58,8 +58,11 @@ import 'package:analyzer/error/error.dart';
 /// ```
 ///
 /// A class counts as a holder when it has nothing but one field with its
-/// value, static or final, and constructors without parameters, such as
-/// `class Keys { static const String example = 'test'; }`. An enum or a
+/// value, static, or final with a constant value, and constructors without
+/// parameters, such as `class Keys { static const String example = 'test'; }`.
+/// A final field whose value is built for each object, as
+/// `final Map<String, int> entries = {};`, is state, so its class is left
+/// alone. An enum or a
 /// class that extends, mixes in or implements a type, or carries an
 /// annotation, plays a part in the types of the code and is left alone.
 final class SingleValueHolder extends AnalysisRule {
@@ -82,8 +85,7 @@ final class SingleValueHolder extends AnalysisRule {
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
-    if ((context.currentUnit?.file.path ?? '').endsWith('.g.dart')) return;
-    final visitor = _Visitor(this);
+    final visitor = _Visitor(rule: this, context: context);
     registry
       ..addEnumDeclaration(this, visitor)
       ..addClassDeclaration(this, visitor);
@@ -93,13 +95,20 @@ final class SingleValueHolder extends AnalysisRule {
 /// Reports the types that break [SingleValueHolder].
 final class _Visitor extends SimpleAstVisitor<void> {
   final SingleValueHolder rule;
+  final RuleContext context;
 
-  _Visitor(this.rule);
+  _Visitor({required this.rule, required this.context});
+
+  bool get _isGenerated => (context.currentUnit?.file.path ?? '').endsWith('.g.dart');
 
   @override
   void visitEnumDeclaration(EnumDeclaration node) {
     final constants = node.body.constants;
-    if (constants.length != 1 || node.implementsClause != null || node.withClause != null || node.metadata.isNotEmpty) {
+    if (_isGenerated ||
+        constants.length != 1 ||
+        node.implementsClause != null ||
+        node.withClause != null ||
+        node.metadata.isNotEmpty) {
       return;
     }
     final name = node.namePart.typeName;
@@ -109,7 +118,8 @@ final class _Visitor extends SimpleAstVisitor<void> {
   @override
   void visitClassDeclaration(ClassDeclaration node) {
     final namePart = node.namePart;
-    if (namePart is! NameWithTypeParameters ||
+    if (_isGenerated ||
+        namePart is! NameWithTypeParameters ||
         namePart.typeParameters != null ||
         node.extendsClause != null ||
         node.withClause != null ||
@@ -120,7 +130,8 @@ final class _Visitor extends SimpleAstVisitor<void> {
     final values = <VariableDeclaration>[];
     for (final member in node.body.members) {
       switch (member) {
-        case FieldDeclaration(:final fields, :final isStatic) when isStatic || fields.isFinal || fields.isConst:
+        case FieldDeclaration(:final fields, :final isStatic)
+            when isStatic || fields.isConst || _isFinalConstant(fields):
           values.addAll(fields.variables);
         case ConstructorDeclaration(:final parameters) when parameters.parameters.isEmpty:
           continue;
@@ -132,4 +143,18 @@ final class _Visitor extends SimpleAstVisitor<void> {
     final name = namePart.typeName;
     rule.reportAtToken(name, arguments: <Object>[name.lexeme, '${name.lexeme}.${values.first.name.lexeme}']);
   }
+
+  /// Whether [fields] are final instance fields that each hold a constant,
+  /// as `final String key = 'test';`, rather than state that each object
+  /// holds, as `final Map<String, int> entries = {};`.
+  static bool _isFinalConstant(VariableDeclarationList fields) =>
+      fields.isFinal && fields.variables.every((variable) => _isConstant(variable.initializer));
+
+  static bool _isConstant(Expression? value) => switch (value) {
+    TypedLiteral(:final constKeyword) => constKeyword != null,
+    StringInterpolation() => false,
+    Literal() => true,
+    InstanceCreationExpression() => value.isConst,
+    _ => false,
+  };
 }

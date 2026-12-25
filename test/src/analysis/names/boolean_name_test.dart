@@ -43,6 +43,7 @@ void main() {
         'isNone',
         'isUndo',
         'isNotEmpty',
+        'is2faEnabled',
       ];
 
       // Act

@@ -48,8 +48,8 @@ import 'package:fiber_lint/src/analysis/control/guard_clause.dart';
 /// if (disposed) return;
 /// ```
 ///
-/// An `if` with an `else`, a block with a comment, or a guard that would
-/// not hold within 120 columns keeps its block.
+/// An `if` with an `else`, a block with a comment in it or before it, or a
+/// guard that would not hold within 120 columns keeps its block.
 final class GuardOnOneLine extends AnalysisRule {
   /// The diagnostic: `{0}` is the statement of the block.
   static const LintCode code = LintCode(

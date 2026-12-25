@@ -43,7 +43,10 @@ import 'package:fiber_lint/src/analysis/parity/parity_class.dart';
 /// field given under another name gets its own, what is not a field is
 /// removed, and the missing fields are added at the end, those of the
 /// superclasses first. A class that keeps the `props` of its superclass
-/// gets one that calls `super.props(props)`:
+/// gets one that calls `super.props(props)`, and so does a class whose
+/// superclass declares a private field in another library, which only the
+/// superclass can name. A field named as the parameter of `props` is read
+/// with `this.`:
 ///
 /// ```dart
 /// @override
@@ -100,10 +103,11 @@ final class WriteParityProps extends ResolvedCorrectionProducer {
     final parameter = props?.parameters?.parameters.firstOrNull;
     final name = parameter?.name?.lexeme ?? 'props';
     final type = parameter?.type?.toSource() ?? 'ParityProps';
-    final isCallingSuper = parity.isSuperclassWithProps && (props == null || parity.isCallingSuper);
+    final isCallingSuper =
+        parity.isSuperclassWithProps && (props == null || parity.isCallingSuper || parity.hasHiddenInheritedFields);
     final entries = <String>[
       for (final field in _fields(parity: parity, isCallingSuper: isCallingSuper))
-        "value('${_label(field)}', ${field.name})",
+        "value('${_label(field)}', ${field.name == name ? 'this.${field.name}' : field.name})",
     ];
     final header = '@override\n${indent}void props($type $name)';
     if (isCallingSuper) {
@@ -133,7 +137,7 @@ final class WriteParityProps extends ResolvedCorrectionProducer {
     ];
     final kept = <FieldElement>{for (final field in fields) field.baseElement};
     for (final field in <FieldElement>[if (!isCallingSuper) ...parity.inheritedFields, ...parity.ownFields]) {
-      if (kept.add(field.baseElement)) fields.add(field);
+      if (!parity.isHidden(field) && kept.add(field.baseElement)) fields.add(field);
     }
     return fields;
   }

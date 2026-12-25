@@ -146,8 +146,8 @@ final class _Visitor extends SimpleAstVisitor<void> {
 
   void _check(AstNode node) {
     final unit = context.currentUnit;
-    if (unit == null || unit.file.path.endsWith('.g.dart') || BooleanDeclaration.isPigeonInput(unit.unit)) return;
-    final name = BooleanDeclaration.misnamed(node);
+    if (unit == null || unit.file.path.endsWith('.g.dart') || isPigeonInput(unit.unit)) return;
+    final name = misnamedBoolean(node);
     if (name == null) return;
     rule.reportAtToken(name, arguments: <Object>[name.lexeme, BooleanNameIs.correction(BooleanName(name.lexeme))]);
   }

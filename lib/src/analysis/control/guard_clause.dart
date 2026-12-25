@@ -59,7 +59,10 @@ final class GuardClause {
   /// block.
   static GuardClause? of({required IfStatement statement, required String content}) {
     final block = statement.thenStatement;
-    if (statement.elseStatement != null || block is! Block || block.statements.length != 1) {
+    if (statement.elseStatement != null ||
+        block is! Block ||
+        block.statements.length != 1 ||
+        block.leftBracket.precedingComments != null) {
       return null;
     }
     final inner = block.statements.single;
