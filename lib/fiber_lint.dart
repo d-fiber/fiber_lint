@@ -28,25 +28,12 @@
 // in legal action.
 
 /// The default lint rules of Fiber projects, the `Lint` model an analyzer
-/// plugin registers them with, next to its own rules, and what the rules of
-/// a plugin are built on: `CodeRule` and its `RuleVisitor`, the quick fixes
-/// `AutomaticFix`, `SingleLocationFix` and `AcrossFilesFix` with their
-/// `TextEdit`s and the `PackageFiles` they may edit, and the reading both
-/// plugins share: the `ArrowBody` of `prefer_arrow_body`, a `LibraryCache`,
-/// the annotation names of an element, a `RawLogCall`, a `TextName` and its
-/// quick fix `WriteNameInSnakeCase`.
+/// plugin registers them with, next to its own rules, and the `ArrowBody` of
+/// `prefer_arrow_body`, which a rule of a plugin reads to leave a body to it.
+///
+/// What the rules of a plugin are built on is in `package:fiber_lint/rule_kit.dart`.
 library;
 
 export 'package:fiber_lint/src/analysis/functions/arrow_body.dart' show ArrowBody;
-export 'package:fiber_lint/src/analysis/library/library_cache.dart';
-export 'package:fiber_lint/src/analysis/logs/raw_log_call.dart';
-export 'package:fiber_lint/src/analysis/members/annotation_names.dart';
-export 'package:fiber_lint/src/analysis/names/text_name.dart';
-export 'package:fiber_lint/src/base/fix/package_files.dart';
-export 'package:fiber_lint/src/base/fix/quick_fix.dart';
-export 'package:fiber_lint/src/base/fix/text_edit.dart';
-export 'package:fiber_lint/src/base/rule/code_rule.dart';
-export 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 export 'package:fiber_lint/src/common_lints.dart';
-export 'package:fiber_lint/src/fixes/names/write_name_in_snake_case.dart';
 export 'package:fiber_lint/src/lint.dart';
