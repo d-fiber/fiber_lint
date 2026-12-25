@@ -29,33 +29,28 @@
 
 import 'package:analyzer/dart/element/element.dart';
 
-/// Whether a member of a class, a mixin, an enum or an extension type
-/// overrides a member of one of its supertypes.
+/// Whether [element], a member of a class, a mixin, an enum or an extension
+/// type, overrides a member of one of its supertypes: it is annotated with
+/// `@override` or has the name of a method, a getter or a setter of a
+/// supertype.
 ///
 /// Such a member keeps the signature it inherits, so a rule about how
 /// parameters are written leaves it alone:
 ///
 /// ```dart
-/// if (InheritedMember.overrides(method.declaredFragment?.element)) {
-///   return;
-/// }
+/// if (overridesInherited(method.declaredFragment?.element)) return;
 /// ```
-// ignore: avoid_classes_with_only_static_members
-abstract final class InheritedMember {
-  /// Whether [element] is annotated with `@override` or has the name of a
-  /// method, a getter or a setter of a supertype.
-  static bool overrides(Element? element) {
-    if (element == null) return false;
-    if (element.metadata.hasOverride) return true;
-    final owner = element.enclosingElement;
-    final name = element.name;
-    if (owner is! InterfaceElement || name == null) return false;
-    return owner.allSupertypes.any(
-      (type) => switch (element) {
-        MethodElement() => type.getMethod(name) != null,
-        SetterElement() => type.getSetter(name) != null,
-        _ => type.getGetter(name) != null || type.getSetter(name) != null,
-      },
-    );
-  }
+bool overridesInherited(Element? element) {
+  if (element == null) return false;
+  if (element.metadata.hasOverride) return true;
+  final owner = element.enclosingElement;
+  final name = element.name;
+  if (owner is! InterfaceElement || name == null) return false;
+  return owner.allSupertypes.any(
+    (type) => switch (element) {
+      MethodElement() => type.getMethod(name) != null,
+      SetterElement() => type.getSetter(name) != null,
+      _ => type.getGetter(name) != null || type.getSetter(name) != null,
+    },
+  );
 }

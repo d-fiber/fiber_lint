@@ -106,7 +106,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void _check(FormalParameterList parameters) {
     final path = context.currentUnit?.file.path ?? '';
     final named = parameters.parameters.where((parameter) => parameter.isNamed).length;
-    if (named == 0 || path.endsWith('.g.dart') || InheritedMember.overrides(_declaringMember(parameters))) {
+    if (named == 0 || path.endsWith('.g.dart') || overridesInherited(_declaringMember(parameters))) {
       return;
     }
     rule.reportAtNode(parameters, arguments: <Object>[named]);

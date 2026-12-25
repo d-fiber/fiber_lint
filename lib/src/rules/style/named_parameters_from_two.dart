@@ -118,13 +118,28 @@ final class _Visitor extends SimpleAstVisitor<void> {
   final NamedParametersFromTwo rule;
   final RuleContext context;
 
+  LibraryElement? _library;
+  TornOffFunctions? _tornOff;
+
   _Visitor({required this.rule, required this.context});
+
+  /// The functions of the library that are torn off, read once per library.
+  TornOffFunctions get _tornOffFunctions {
+    final library = context.libraryElement;
+    final cached = _tornOff;
+    if (cached != null && identical(library, _library)) return cached;
+    _library = library;
+    return _tornOff = TornOffFunctions.of(<CompilationUnit>[for (final unit in context.allUnits) unit.unit]);
+  }
 
   @override
   void visitFunctionDeclaration(FunctionDeclaration node) {
     if (node.externalKeyword != null) return;
-    if (_isGivenToDart(node.declaredFragment?.element)) return;
-    _check(parameters: node.functionExpression.parameters, name: node.name.lexeme);
+    _check(
+      parameters: node.functionExpression.parameters,
+      name: node.name.lexeme,
+      function: node.declaredFragment?.element,
+    );
   }
 
   @override
@@ -132,11 +147,10 @@ final class _Visitor extends SimpleAstVisitor<void> {
     if (node.externalKeyword != null ||
         node.isOperator ||
         node.isSetter ||
-        InheritedMember.overrides(node.declaredFragment?.element) ||
-        _isGivenToDart(node.declaredFragment?.element)) {
+        overridesInherited(node.declaredFragment?.element)) {
       return;
     }
-    _check(parameters: node.parameters, name: node.name.lexeme);
+    _check(parameters: node.parameters, name: node.name.lexeme, function: node.declaredFragment?.element);
   }
 
   @override
@@ -144,14 +158,13 @@ final class _Visitor extends SimpleAstVisitor<void> {
     if (node.externalKeyword != null || _isService(node.declaredFragment?.element.enclosingElement)) return;
     final type = node.typeName?.name ?? '';
     final name = node.name?.lexeme;
-    _check(parameters: node.parameters, name: name == null ? type : '$type.$name');
+    _check(parameters: node.parameters, name: name == null ? type : '$type.$name', function: null);
   }
 
   /// Whether Dart calls [function] itself, so its parameters stay as Dart
   /// gives them: it has the shape of a `Comparator`, or some code of its
   /// library passes it as a value.
-  bool _isGivenToDart(ExecutableElement? function) {
-    if (function == null) return false;
+  bool _isGivenToDart(ExecutableElement function) {
     final parameters = function.formalParameters;
     if (parameters.length == 2 &&
         parameters.every((parameter) => parameter.isRequiredPositional) &&
@@ -162,10 +175,10 @@ final class _Visitor extends SimpleAstVisitor<void> {
         function.returnType.isDartCoreInt) {
       return true;
     }
-    return TearOff.isTakenIn(function: function, context: context);
+    return _tornOffFunctions.contains(function);
   }
 
-  void _check({required FormalParameterList? parameters, required String name}) {
+  void _check({required FormalParameterList? parameters, required String name, required ExecutableElement? function}) {
     final path = context.currentUnit?.file.path ?? '';
     if (parameters == null || path.endsWith('.g.dart')) return;
     final all = parameters.parameters;
@@ -173,6 +186,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
     if (all.length < 2 || positional.isEmpty || positional.any((parameter) => parameter is SuperFormalParameter)) {
       return;
     }
+    if (function != null && _isGivenToDart(function)) return;
     rule.reportAtNode(
       parameters,
       arguments: <Object>[name, all.length, positional.length, '$name(${namedOf(parameters)})'],

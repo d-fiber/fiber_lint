@@ -40,7 +40,7 @@ Turn the plugin on in the `analysis_options.yaml` of the package:
 
 ```yaml
 plugins:
-  fiber_lint: ^1.2.2
+  fiber_lint: ^1.3.0
 ```
 
 After the first `pub get`, restart the analysis server once so it loads the plugin. Then `dart analyze` and the editor report the rules:
@@ -85,6 +85,14 @@ Turn on either this plugin or a plugin that registers `commonLints`, never both:
 - [API reference](https://pub.dev/documentation/fiber_lint/latest/) for `Lint`, `commonLints` and `package:fiber_lint/fixer.dart`.
 - [Example](https://github.com/d-fiber/fiber_lint/blob/main/example/bin/main.dart) for the list of the rules and the fix command.
 - [Changelog](https://github.com/d-fiber/fiber_lint/blob/main/CHANGELOG.md) for every rule and the changes of each version.
+
+## Testing
+
+`dart test` runs every test but the slow ones, tagged `slow`, which measure the time of the rules on huge libraries. Run them with:
+
+```sh
+dart test --run-skipped --tags slow
+```
 
 ## License
 

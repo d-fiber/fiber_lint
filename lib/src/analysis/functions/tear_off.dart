@@ -27,54 +27,59 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 
-/// Whether a function is named as a value somewhere in its library, given
-/// to another function, kept in a variable or returned, rather than only
-/// called.
+/// The functions that some files name as a value, given to another
+/// function, kept in a variable or returned, rather than only called.
 ///
-/// Dart then calls it itself, with the parameters its type gives, so a rule
-/// about how parameters are written leaves it alone:
+/// Dart then calls them itself, with the parameters their type gives, so a
+/// rule or a fix about how parameters are written leaves them alone. The
+/// files are read once, so a rule asks for every declaration of a library
+/// without reading the library again each time:
 ///
 /// ```dart
-/// if (TearOff.isTakenIn(function: element, context: context)) return;
+/// final tornOff = TornOffFunctions.of(<CompilationUnit>[for (final unit in context.allUnits) unit.unit]);
+/// if (tornOff.contains(element)) return;
 /// ```
-// ignore: avoid_classes_with_only_static_members
-abstract final class TearOff {
-  /// Whether some file of the library of [context] names [function] as a
-  /// value, as `tasks.sort(compare)` or `final add = sum;`.
-  static bool isTakenIn({required ExecutableElement function, required RuleContext context}) {
-    final finder = _TearOffs(function);
-    for (final unit in context.allUnits) {
-      unit.unit.accept(finder);
-      if (finder.isFound) return true;
+final class TornOffFunctions {
+  final List<Element> _functions;
+
+  const TornOffFunctions._(this._functions);
+
+  /// The functions that [units] name as a value, as `tasks.sort(compare)`
+  /// or `final add = sum;`.
+  factory TornOffFunctions.of(List<CompilationUnit> units) {
+    final finder = _TearOffs();
+    for (final unit in units) {
+      unit.accept(finder);
     }
-    return false;
+    return TornOffFunctions._(finder.functions);
   }
+
+  /// Whether [function] is named as a value in the files read.
+  bool contains(ExecutableElement function) => _functions.contains(function.baseElement);
 }
 
-/// Finds whether [function] is named as a value, not called.
+/// Collects the functions named as a value.
 final class _TearOffs extends RecursiveAstVisitor<void> {
-  final ExecutableElement function;
-  bool isFound = false;
-
-  _TearOffs(this.function);
+  final List<Element> functions = <Element>[];
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
-    if (!isFound &&
+    final element = node.element?.baseElement;
+    if (element is ExecutableElement &&
+        element is! PropertyAccessorElement &&
         !node.inDeclarationContext() &&
-        node.element?.baseElement == function.baseElement &&
-        !_isCalled(node)) {
-      isFound = true;
+        !_isCalled(node) &&
+        !functions.contains(element)) {
+      functions.add(element);
     }
   }
 
-  /// Whether [node] is the name of a call, as `compare(a, b)` or
-  /// `Sorter.compare(a, b)`, rather than the value of the function.
+  /// Whether [node] is the function of a call, as `compare(a, b)` or
+  /// `sorter.compare(a, b)`.
   static bool _isCalled(SimpleIdentifier node) {
     final parent = node.parent;
     return switch (parent) {

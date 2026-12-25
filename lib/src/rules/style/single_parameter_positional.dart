@@ -131,7 +131,39 @@ final class _Visitor extends SimpleAstVisitor<void> {
   final SingleParameterPositional rule;
   final RuleContext context;
 
+  LibraryElement? _library;
+  TornOffFunctions? _tornOff;
+  List<Element>? _redirectTargets;
+
   _Visitor({required this.rule, required this.context});
+
+  /// The functions of the library that are torn off, read once per library.
+  TornOffFunctions get _tornOffFunctions {
+    _forget();
+    return _tornOff ??= TornOffFunctions.of(<CompilationUnit>[for (final unit in context.allUnits) unit.unit]);
+  }
+
+  /// The constructors a factory of the library redirects to, read once per
+  /// library.
+  List<Element> get _redirectedTo {
+    _forget();
+    final cached = _redirectTargets;
+    if (cached != null) return cached;
+    final finder = _RedirectFinder();
+    for (final unit in context.allUnits) {
+      unit.unit.accept(finder);
+    }
+    return _redirectTargets = finder.targets;
+  }
+
+  /// Forgets what was read of another library than the current one.
+  void _forget() {
+    final library = context.libraryElement;
+    if (identical(library, _library)) return;
+    _library = library;
+    _tornOff = null;
+    _redirectTargets = null;
+  }
 
   @override
   void visitFunctionDeclaration(FunctionDeclaration node) {
@@ -149,7 +181,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
     if (node.externalKeyword != null ||
         node.isOperator ||
         node.isSetter ||
-        InheritedMember.overrides(element) ||
+        overridesInherited(element) ||
         (element != null &&
             _isAnnotated(owner: element.enclosingElement, names: SingleParameterPositional.namedCallAnnotations))) {
       return;
@@ -165,7 +197,6 @@ final class _Visitor extends SimpleAstVisitor<void> {
         _isAnnotated(owner: element.enclosingElement, names: SingleParameterPositional.namedBuildAnnotations)) {
       return;
     }
-    if (_isRedirectTarget(element)) return;
     final type = node.typeName?.name ?? '';
     final name = node.name?.lexeme;
     _check(parameters: node.parameters, name: name == null ? type : '$type.$name', function: element);
@@ -175,26 +206,15 @@ final class _Visitor extends SimpleAstVisitor<void> {
     final unit = context.currentUnit;
     final path = unit?.file.path ?? '';
     if (parameters == null || function == null || path.endsWith('.g.dart')) return;
-    if (unit != null && BooleanDeclaration.isPigeonInput(unit.unit)) return;
+    if (unit != null && isPigeonInput(unit.unit)) return;
     final all = parameters.parameters;
     if (all.length != 1) return;
     final parameter = all.single;
     if (!parameter.isRequiredNamed || parameter is SuperFormalParameter) return;
-    if (TearOff.isTakenIn(function: function, context: context)) return;
+    if (_tornOffFunctions.contains(function)) return;
+    if (function is ConstructorElement && _redirectedTo.contains(function.baseElement)) return;
     final positional = parameter.toSource().replaceFirst(RegExp(r'^required\s+'), '');
     rule.reportAtNode(parameters, arguments: <Object>[name, parameter.name?.lexeme ?? '', '$name($positional)']);
-  }
-
-  /// Whether a factory of the library redirects to [constructor], as
-  /// `factory Task.of({required int id}) = _Task;`: its parameters follow
-  /// those of the factory.
-  bool _isRedirectTarget(ConstructorElement constructor) {
-    final finder = _RedirectFinder(constructor);
-    for (final unit in context.allUnits) {
-      unit.unit.accept(finder);
-      if (finder.isFound) return true;
-    }
-    return false;
   }
 
   /// Whether [owner] has one of the annotations [names].
@@ -207,17 +227,15 @@ final class _Visitor extends SimpleAstVisitor<void> {
       });
 }
 
-/// Finds a factory that redirects to [constructor].
+/// Collects the constructors that the factories redirect to.
 final class _RedirectFinder extends RecursiveAstVisitor<void> {
-  final ConstructorElement constructor;
-  bool isFound = false;
-
-  _RedirectFinder(this.constructor);
+  final List<Element> targets = <Element>[];
 
   @override
   void visitConstructorDeclaration(ConstructorDeclaration node) {
-    if (node.redirectedConstructor?.element?.baseElement == constructor.baseElement) {
-      isFound = true;
+    final target = node.redirectedConstructor?.element?.baseElement;
+    if (target != null && !targets.contains(target)) {
+      targets.add(target);
     }
   }
 }
