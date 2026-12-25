@@ -28,8 +28,8 @@
 // in legal action.
 
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
-import 'package:fiber_lint/src/fixes/style/write_parameters_named.dart';
-import 'package:fiber_lint/src/rules/style/named_parameters_from_two.dart';
+import 'package:fiber_lint/src/fixes/parameters/write_parameters_named.dart';
+import 'package:fiber_lint/src/rules/parameters/named_parameters_from_two.dart';
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 

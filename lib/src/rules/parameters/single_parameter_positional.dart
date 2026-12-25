@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -35,8 +34,12 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
+import 'package:fiber_lint/src/analysis/library/library_cache.dart';
+import 'package:fiber_lint/src/analysis/members/annotation_names.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 import 'package:fiber_lint/src/analysis/names/boolean_declaration.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a function, a method or a constructor whose only parameter
 /// is a required named one: a single parameter is positional.
@@ -88,7 +91,7 @@ import 'package:fiber_lint/src/analysis/names/boolean_declaration.dart';
 /// The quick fix writes the parameter positional, with the overrides and
 /// the `super.` parameters that follow it, then removes the label of every
 /// call, in every file of the package.
-final class SingleParameterPositional extends AnalysisRule {
+final class SingleParameterPositional extends CodeRule {
   /// The annotations of the classes whose generated code builds them with
   /// named parameters.
   static const List<String> namedBuildAnnotations = <String>['Table', 'DatabaseView', 'NavigatorView'];
@@ -108,13 +111,7 @@ final class SingleParameterPositional extends AnalysisRule {
 
   /// The rule, as the plugins register it.
   SingleParameterPositional()
-    : super(
-        name: 'single_parameter_positional',
-        description: 'A single parameter is positional; from two on, they are named.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A single parameter is positional; from two on, they are named.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -127,43 +124,11 @@ final class SingleParameterPositional extends AnalysisRule {
 }
 
 /// Reports the declarations that break [SingleParameterPositional].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final SingleParameterPositional rule;
-  final RuleContext context;
+final class _Visitor extends RuleVisitor<SingleParameterPositional> {
+  final LibraryCache<TornOffFunctions> _tornOff = LibraryCache<TornOffFunctions>(TornOffFunctions.of);
+  final LibraryCache<List<Element>> _redirectedTo = LibraryCache<List<Element>>(_RedirectFinder.targetsIn);
 
-  LibraryElement? _library;
-  TornOffFunctions? _tornOff;
-  List<Element>? _redirectTargets;
-
-  _Visitor({required this.rule, required this.context});
-
-  /// The functions of the library that are torn off, read once per library.
-  TornOffFunctions get _tornOffFunctions {
-    _forget();
-    return _tornOff ??= TornOffFunctions.of(<CompilationUnit>[for (final unit in context.allUnits) unit.unit]);
-  }
-
-  /// The constructors a factory of the library redirects to, read once per
-  /// library.
-  List<Element> get _redirectedTo {
-    _forget();
-    final cached = _redirectTargets;
-    if (cached != null) return cached;
-    final finder = _RedirectFinder();
-    for (final unit in context.allUnits) {
-      unit.unit.accept(finder);
-    }
-    return _redirectTargets = finder.targets;
-  }
-
-  /// Forgets what was read of another library than the current one.
-  void _forget() {
-    final library = context.libraryElement;
-    if (identical(library, _library)) return;
-    _library = library;
-    _tornOff = null;
-    _redirectTargets = null;
-  }
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitFunctionDeclaration(FunctionDeclaration node) {
@@ -183,7 +148,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
         node.isSetter ||
         overridesInherited(element) ||
         (element != null &&
-            _isAnnotated(owner: element.enclosingElement, names: SingleParameterPositional.namedCallAnnotations))) {
+            (element.enclosingElement?.isAnnotatedWithAny(SingleParameterPositional.namedCallAnnotations) ?? false))) {
       return;
     }
     _check(parameters: node.parameters, name: node.name.lexeme, function: element);
@@ -194,7 +159,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
     if (node.externalKeyword != null || node.redirectedConstructor != null) return;
     final element = node.declaredFragment?.element;
     if (element == null ||
-        _isAnnotated(owner: element.enclosingElement, names: SingleParameterPositional.namedBuildAnnotations)) {
+        (element.enclosingElement.isAnnotatedWithAny(SingleParameterPositional.namedBuildAnnotations))) {
       return;
     }
     final type = node.typeName?.name ?? '';
@@ -211,25 +176,27 @@ final class _Visitor extends SimpleAstVisitor<void> {
     if (all.length != 1) return;
     final parameter = all.single;
     if (!parameter.isRequiredNamed || parameter is SuperFormalParameter) return;
-    if (_tornOffFunctions.contains(function)) return;
-    if (function is ConstructorElement && _redirectedTo.contains(function.baseElement)) return;
+    if (_tornOff.of(context).contains(function)) return;
+    if (function is ConstructorElement && _redirectedTo.of(context).contains(function.baseElement)) return;
     final positional = parameter.toSource().replaceFirst(RegExp(r'^required\s+'), '');
     rule.reportAtNode(parameters, arguments: <Object>[name, parameter.name?.lexeme ?? '', '$name($positional)']);
   }
 
   /// Whether [owner] has one of the annotations [names].
-  static bool _isAnnotated({required Element? owner, required List<String> names}) =>
-      owner != null &&
-      owner.metadata.annotations.any((annotation) {
-        final element = annotation.element;
-        final name = element is ConstructorElement ? element.enclosingElement.name : element?.name;
-        return names.contains(name);
-      });
 }
 
 /// Collects the constructors that the factories redirect to.
 final class _RedirectFinder extends RecursiveAstVisitor<void> {
   final List<Element> targets = <Element>[];
+
+  /// The constructors that a constructor of [units] redirects to.
+  static List<Element> targetsIn(List<CompilationUnit> units) {
+    final finder = _RedirectFinder();
+    for (final unit in units) {
+      unit.accept(finder);
+    }
+    return finder.targets;
+  }
 
   @override
   void visitConstructorDeclaration(ConstructorDeclaration node) {

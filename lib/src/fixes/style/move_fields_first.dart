@@ -27,17 +27,17 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/src/analysis/members/field_order.dart';
+import 'package:fiber_lint/src/base/fix/quick_fix.dart';
+import 'package:fiber_lint/src/base/fix/text_edit.dart';
 
 /// The quick fix of `fields_first`: moves every field of the class written
 /// below a constructor or a method to the top, with its comments, in the
 /// order they were written.
-final class MoveFieldsFirst extends ResolvedCorrectionProducer {
+final class MoveFieldsFirst extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.moveFieldsFirst',
@@ -46,25 +46,13 @@ final class MoveFieldsFirst extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  MoveFieldsFirst({required super.context});
+  MoveFieldsFirst({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final field = node.thisOrAncestorOfType<FieldDeclaration>();
     final order = FieldOrder.of(members: FieldOrder.membersOf(field?.parent), content: unitResult.content);
-    if (order == null) return;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleInsertion(order.offset, order.text);
-      order.removals.forEach(builder.addDeletion);
-    });
+    if (order == null) return const <TextEdit>[];
+    return <TextEdit>[Insertion(offset: order.offset, text: order.text), ...order.removals.map(Deletion.new)];
   }
 }

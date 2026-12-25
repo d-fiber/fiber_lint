@@ -27,15 +27,17 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
+import 'package:fiber_lint/src/analysis/library/library_cache.dart';
+import 'package:fiber_lint/src/analysis/members/annotation_names.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a function, a method or a constructor with two parameters
 /// or more, one of them positional: one parameter stays positional, from
@@ -82,7 +84,7 @@ import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 /// required, with the overrides and the `super.` parameters that follow
 /// them, then labels the arguments of every call, in every file of the
 /// package.
-final class NamedParametersFromTwo extends AnalysisRule {
+final class NamedParametersFromTwo extends CodeRule {
   /// The diagnostic: `{0}` is the function, `{1}` the number of its
   /// parameters, `{2}` the number of those that are positional, `{3}` the
   /// function with them named.
@@ -95,13 +97,7 @@ final class NamedParametersFromTwo extends AnalysisRule {
 
   /// The rule, as the plugins register it.
   NamedParametersFromTwo()
-    : super(
-        name: 'named_parameters_from_two',
-        description: 'One parameter stays positional; from two on, they are named.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'One parameter stays positional; from two on, they are named.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -114,23 +110,11 @@ final class NamedParametersFromTwo extends AnalysisRule {
 }
 
 /// Reports the declarations that break [NamedParametersFromTwo].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final NamedParametersFromTwo rule;
-  final RuleContext context;
-
-  LibraryElement? _library;
-  TornOffFunctions? _tornOff;
-
-  _Visitor({required this.rule, required this.context});
-
+final class _Visitor extends RuleVisitor<NamedParametersFromTwo> {
   /// The functions of the library that are torn off, read once per library.
-  TornOffFunctions get _tornOffFunctions {
-    final library = context.libraryElement;
-    final cached = _tornOff;
-    if (cached != null && identical(library, _library)) return cached;
-    _library = library;
-    return _tornOff = TornOffFunctions.of(<CompilationUnit>[for (final unit in context.allUnits) unit.unit]);
-  }
+  final LibraryCache<TornOffFunctions> _tornOff = LibraryCache<TornOffFunctions>(TornOffFunctions.of);
+
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitFunctionDeclaration(FunctionDeclaration node) {
@@ -155,7 +139,8 @@ final class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitConstructorDeclaration(ConstructorDeclaration node) {
-    if (node.externalKeyword != null || _isService(node.declaredFragment?.element.enclosingElement)) return;
+    final owner = node.declaredFragment?.element.enclosingElement;
+    if (node.externalKeyword != null || (owner?.isAnnotatedWithAny(_service) ?? false)) return;
     final type = node.typeName?.name ?? '';
     final name = node.name?.lexeme;
     _check(parameters: node.parameters, name: name == null ? type : '$type.$name', function: null);
@@ -175,11 +160,10 @@ final class _Visitor extends SimpleAstVisitor<void> {
         function.returnType.isDartCoreInt) {
       return true;
     }
-    return _tornOffFunctions.contains(function);
+    return _tornOff.of(context).contains(function);
   }
 
   void _check({required FormalParameterList? parameters, required String name, required ExecutableElement? function}) {
-    final path = context.currentUnit?.file.path ?? '';
     if (parameters == null || path.endsWith('.g.dart')) return;
     final all = parameters.parameters;
     final positional = all.where((parameter) => parameter.isPositional).toList();
@@ -202,12 +186,6 @@ final class _Visitor extends SimpleAstVisitor<void> {
     return '{${named.join(', ')}}';
   }
 
-  /// Whether [owner] is a class annotated with `@Service()`.
-  static bool _isService(Element? owner) =>
-      owner != null &&
-      owner.metadata.annotations.any((annotation) {
-        final element = annotation.element;
-        final type = element is ConstructorElement ? element.enclosingElement : element;
-        return type?.name == 'Service';
-      });
+  /// The annotation of a service, whose constructor the build calls.
+  static const List<String> _service = <String>['Service'];
 }

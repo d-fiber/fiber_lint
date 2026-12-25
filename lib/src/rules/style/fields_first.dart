@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/members/field_order.dart';
 import 'package:fiber_lint/src/analysis/members/service_class.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a field written below a constructor or a method: a class
 /// reads from the top, what it holds first, then how it is made, then what
@@ -66,7 +66,7 @@ import 'package:fiber_lint/src/analysis/members/service_class.dart';
 /// A service, marked `@Service()` or extending `ServiceImpl`, is left to
 /// the rule that orders its members: its fields that no constructor sets
 /// come below its constructors.
-final class FieldsFirst extends AnalysisRule {
+final class FieldsFirst extends CodeRule {
   /// The diagnostic: `{0}` is the field.
   static const LintCode code = LintCode(
     'fields_first',
@@ -78,14 +78,11 @@ final class FieldsFirst extends AnalysisRule {
   /// The rule, as the plugin registers it.
   FieldsFirst()
     : super(
-        name: 'fields_first',
+        code: code,
         description:
             'The fields of a class come before its constructors and its '
             'methods.',
       );
-
-  @override
-  LintCode get diagnosticCode => code;
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
@@ -93,15 +90,12 @@ final class FieldsFirst extends AnalysisRule {
 }
 
 /// Reports the fields that break [FieldsFirst].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final FieldsFirst rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<FieldsFirst> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitFieldDeclaration(FieldDeclaration node) {
-    if ((context.currentUnit?.file.path ?? '').endsWith('.g.dart')) return;
+    if (isGenerated) return;
     if (isServiceImplementation(node.parent?.parent)) return;
     final members = FieldOrder.membersOf(node.parent);
     final first = members.indexWhere((member) => member is! FieldDeclaration);

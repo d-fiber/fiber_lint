@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/control/guard_clause.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on an `if` whose block only holds a `return`, a `continue` or
 /// a `break`: a guard is read in one glance when it holds on one line.
@@ -50,7 +50,7 @@ import 'package:fiber_lint/src/analysis/control/guard_clause.dart';
 ///
 /// An `if` with an `else`, a block with a comment in it or before it, or a
 /// guard that would not hold within 120 columns keeps its block.
-final class GuardOnOneLine extends AnalysisRule {
+final class GuardOnOneLine extends CodeRule {
   /// The diagnostic: `{0}` is the statement of the block.
   static const LintCode code = LintCode(
     'guard_on_one_line',
@@ -62,14 +62,11 @@ final class GuardOnOneLine extends AnalysisRule {
   /// The rule, as the plugin registers it.
   GuardOnOneLine()
     : super(
-        name: 'guard_on_one_line',
+        code: code,
         description:
             'An if that only returns, continues or breaks is written on one '
             'line, without braces.',
       );
-
-  @override
-  LintCode get diagnosticCode => code;
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -78,11 +75,8 @@ final class GuardOnOneLine extends AnalysisRule {
 }
 
 /// Reports the blocks that break [GuardOnOneLine].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final GuardOnOneLine rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<GuardOnOneLine> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitIfStatement(IfStatement node) {

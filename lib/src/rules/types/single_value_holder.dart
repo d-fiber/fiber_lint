@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on an enum with one value, or a class that only holds one
 /// constant: the value is written where it is read, without a type around
@@ -65,7 +65,7 @@ import 'package:analyzer/error/error.dart';
 /// alone. An enum or a
 /// class that extends, mixes in or implements a type, or carries an
 /// annotation, plays a part in the types of the code and is left alone.
-final class SingleValueHolder extends AnalysisRule {
+final class SingleValueHolder extends CodeRule {
   /// The diagnostic: `{0}` is the type, `{1}` its value.
   static const LintCode code = LintCode(
     'single_value_holder',
@@ -77,11 +77,7 @@ final class SingleValueHolder extends AnalysisRule {
   );
 
   /// The rule, as the plugins register it.
-  SingleValueHolder()
-    : super(name: 'single_value_holder', description: 'An enum or a class of constants holds two values or more.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  SingleValueHolder() : super(code: code, description: 'An enum or a class of constants holds two values or more.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -93,18 +89,13 @@ final class SingleValueHolder extends AnalysisRule {
 }
 
 /// Reports the types that break [SingleValueHolder].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final SingleValueHolder rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
-
-  bool get _isGenerated => (context.currentUnit?.file.path ?? '').endsWith('.g.dart');
+final class _Visitor extends RuleVisitor<SingleValueHolder> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitEnumDeclaration(EnumDeclaration node) {
     final constants = node.body.constants;
-    if (_isGenerated ||
+    if (isGenerated ||
         constants.length != 1 ||
         node.implementsClause != null ||
         node.withClause != null ||
@@ -118,7 +109,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   @override
   void visitClassDeclaration(ClassDeclaration node) {
     final namePart = node.namePart;
-    if (_isGenerated ||
+    if (isGenerated ||
         namePart is! NameWithTypeParameters ||
         namePart.typeParameters != null ||
         node.extendsClause != null ||

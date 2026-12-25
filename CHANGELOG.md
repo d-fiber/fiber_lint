@@ -1,3 +1,10 @@
+## 1.4.0
+
+* Adds what the rules of a plugin are built on, exported by the new library `package:fiber_lint/rule_kit.dart`: `CodeRule`, a rule named after the one code it reports, and `RuleVisitor`, the visitor that holds the rule and the file it checks; the quick fixes `AutomaticFix`, `SingleLocationFix` and `AcrossFilesFix`, which take their kind once, with `FileEdits` for a fix that only says what it changes in its file as `Insertion`, `Deletion` and `Replacement` edits, and `PackageFiles` for a fix that also edits the other files of the package.
+* Adds the reading both plugins shared as copies: `RawLogCall`, a log written as a free text, `TextName`, a name written as text in an annotation, and `WriteNameInSnakeCase`, its quick fix; with `LibraryCache`, a value a rule reads once per library, and `isAnnotatedWithAny`, the names of the annotations of an element.
+* The quick fixes of `named_parameters_from_two` and `single_parameter_positional` share how they follow a function through its overrides and its calls.
+* The rules and quick fixes of fiber_lint are built on them; what they report and fix is unchanged.
+
 ## 1.3.0
 
 * Reports with `no_fiber_ignore` the ignores of the `fiber_lint` plugin itself, as `// ignore: fiber_lint/prefer_arrow_body`: a Fiber plugin is one whose name starts with `fiber` and ends with `_lint` or `_lints`.

@@ -28,7 +28,7 @@
 // in legal action.
 
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
-import 'package:fiber_lint/src/rules/style/positional_callback_parameters.dart';
+import 'package:fiber_lint/src/rules/parameters/positional_callback_parameters.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
 void main() {

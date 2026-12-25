@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a public extension whose name does not end with
 /// `Extension`.
@@ -51,7 +51,7 @@ import 'package:analyzer/error/error.dart';
 /// A private extension, one without a name, or one in a generated file is
 /// not reported. A quick fix adds `Extension` to the name, there and where
 /// the file uses it.
-final class ExtensionNameSuffix extends AnalysisRule {
+final class ExtensionNameSuffix extends CodeRule {
   /// The diagnostic: `{0}` is the extension.
   static const LintCode code = LintCode(
     'extension_name_suffix',
@@ -64,11 +64,7 @@ final class ExtensionNameSuffix extends AnalysisRule {
   static const String suffix = 'Extension';
 
   /// The rule, as the plugins register it.
-  ExtensionNameSuffix()
-    : super(name: 'extension_name_suffix', description: "A public extension is named '<Name>Extension'.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  ExtensionNameSuffix() : super(code: code, description: "A public extension is named '<Name>Extension'.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -77,16 +73,12 @@ final class ExtensionNameSuffix extends AnalysisRule {
 }
 
 /// Reports the extensions that break [ExtensionNameSuffix].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ExtensionNameSuffix rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<ExtensionNameSuffix> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitExtensionDeclaration(ExtensionDeclaration node) {
     final name = node.name;
-    final path = context.currentUnit?.file.path ?? '';
     if (name == null ||
         path.endsWith('.g.dart') ||
         name.lexeme.startsWith('_') ||

@@ -30,6 +30,8 @@
 /// The default lint rules of Fiber projects, the `Lint` model an analyzer
 /// plugin registers them with, next to its own rules, and the `ArrowBody` of
 /// `prefer_arrow_body`, which a rule of a plugin reads to leave a body to it.
+///
+/// What the rules of a plugin are built on is in `package:fiber_lint/rule_kit.dart`.
 library;
 
 export 'package:fiber_lint/src/analysis/functions/arrow_body.dart' show ArrowBody;

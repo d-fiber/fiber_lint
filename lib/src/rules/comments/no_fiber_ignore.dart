@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/comments/ignore_comment.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on an `// ignore:` or `// ignore_for_file:` comment that
 /// silences a rule of Fiber: the rules hold the architecture of the
@@ -56,7 +56,7 @@ import 'package:fiber_lint/src/analysis/comments/ignore_comment.dart';
 /// is `type=lint`, which silences every lint rule at once. The codes of
 /// Dart itself, as `// ignore: unused_element`, stay: they never silence a
 /// rule of a plugin. Generated `*.g.dart` files are not checked.
-final class NoFiberIgnore extends AnalysisRule {
+final class NoFiberIgnore extends CodeRule {
   /// The diagnostic: `{0}` is the code as written in the comment.
   static const LintCode code = LintCode(
     'no_fiber_ignore',
@@ -70,11 +70,7 @@ final class NoFiberIgnore extends AnalysisRule {
   static final RegExp _fiberPlugin = RegExp(r'^fiber(?:_\w+)?_lints?$', caseSensitive: false);
 
   /// The rule, as the plugin registers it.
-  NoFiberIgnore()
-    : super(name: 'no_fiber_ignore', description: 'An ignore comment never silences a rule of the Fiber plugins.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  NoFiberIgnore() : super(code: code, description: 'An ignore comment never silences a rule of the Fiber plugins.');
 
   /// Whether [code] silences a rule of a Fiber plugin.
   static bool silencesFiber(IgnoredCode code) {
@@ -90,15 +86,12 @@ final class NoFiberIgnore extends AnalysisRule {
 }
 
 /// Reports the codes that break [NoFiberIgnore].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final NoFiberIgnore rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<NoFiberIgnore> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitCompilationUnit(CompilationUnit node) {
-    if ((context.currentUnit?.file.path ?? '').endsWith('.g.dart')) return;
+    if (isGenerated) return;
     for (final comment in IgnoreComment.allIn(node)) {
       for (final code in comment.codes) {
         if (!NoFiberIgnore.silencesFiber(code)) continue;

@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/names/boolean_declaration.dart';
 import 'package:fiber_lint/src/analysis/names/boolean_name.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a boolean whose name does not start with `is`, or says what
 /// does not hold: a boolean is named `is` and what holds, in the
@@ -77,7 +77,7 @@ import 'package:fiber_lint/src/analysis/names/boolean_name.dart';
 /// in its uses in the same file; a use in another file is renamed with the
 /// rename of the editor. A negative name has no quick fix: its reads are
 /// negated by hand.
-final class BooleanNameIs extends AnalysisRule {
+final class BooleanNameIs extends CodeRule {
   /// The diagnostic: `{0}` is the name, `{1}` what to do.
   static const LintCode code = LintCode(
     'boolean_name_is',
@@ -87,11 +87,7 @@ final class BooleanNameIs extends AnalysisRule {
   );
 
   /// The rule, as the plugins register it.
-  BooleanNameIs()
-    : super(name: 'boolean_name_is', description: "A boolean is named with 'is' in the affirmative, as 'isEnabled'.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  BooleanNameIs() : super(code: code, description: "A boolean is named with 'is' in the affirmative, as 'isEnabled'.");
 
   /// What to do with the boolean [name], the `{1}` of [code].
   static String correction(BooleanName name) {
@@ -120,11 +116,8 @@ final class BooleanNameIs extends AnalysisRule {
 }
 
 /// Reports the declarations that break [BooleanNameIs].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final BooleanNameIs rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<BooleanNameIs> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitVariableDeclaration(VariableDeclaration node) => _check(node);

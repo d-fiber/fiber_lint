@@ -31,6 +31,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
+import 'package:fiber_lint/src/analysis/members/annotation_names.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 import 'package:fiber_lint/src/analysis/names/boolean_name.dart';
 
@@ -114,13 +115,7 @@ Token? _variable(VariableDeclaration node) {
 bool _isSerialized(Element? element) {
   final owner = element?.enclosingElement;
   if (element is! FieldElement || owner == null) return false;
-  return owner.metadata.annotations.any((annotation) {
-    final annotationElement = annotation.element;
-    final name = annotationElement is ConstructorElement
-        ? annotationElement.enclosingElement.name
-        : annotationElement?.name;
-    return _serializingAnnotations.contains(name);
-  });
+  return owner.isAnnotatedWithAny(_serializingAnnotations);
 }
 
 Token? _member(MethodDeclaration node) {

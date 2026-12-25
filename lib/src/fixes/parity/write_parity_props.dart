@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/src/analysis/parity/parity_class.dart';
+import 'package:fiber_lint/src/base/fix/quick_fix.dart';
+import 'package:fiber_lint/src/base/fix/text_edit.dart';
 
 /// The quick fix of `parity_missing_prop` and `parity_unknown_prop`:
 /// writes the `props` of the class again.
@@ -55,46 +54,36 @@ import 'package:fiber_lint/src/analysis/parity/parity_class.dart';
 ///   props.value('color', color);
 /// }
 /// ```
-final class WriteParityProps extends ResolvedCorrectionProducer {
+final class WriteParityProps extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.writeParityProps', DartFixKindPriority.standard, 'Write every field in props');
 
   /// The fix for the diagnostic of [context].
-  WriteParityProps({required super.context});
+  WriteParityProps({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
-    if (declaration == null) return;
+    if (declaration == null) return const <TextEdit>[];
     final parity = ParityClass.of(declaration);
     final body = declaration.body;
-    if (parity == null || body is! BlockClassBody) return;
+    if (parity == null || body is! BlockClassBody) return const <TextEdit>[];
     final indent = '${_indentOf(declaration.offset)}  ';
     final method = _method(parity: parity, indent: indent);
     final props = parity.props;
-    await builder.addDartFileEdit(file, (builder) {
-      if (props != null) {
-        final start = props.metadata.isEmpty
-            ? props.firstTokenAfterCommentAndMetadata.offset
-            : props.metadata.first.offset;
-        builder.addSimpleReplacement(SourceRange(start, props.end - start), method);
-      } else {
-        final anchor = _anchor(body);
-        builder.addSimpleInsertion(
-          anchor?.end ?? body.leftBracket.end,
-          anchor == null ? '\n$indent$method\n' : '\n\n$indent$method',
-        );
-      }
-    });
+    if (props != null) {
+      final start = props.metadata.isEmpty
+          ? props.firstTokenAfterCommentAndMetadata.offset
+          : props.metadata.first.offset;
+      return <TextEdit>[Replacement.between(offset: start, end: props.end, text: method)];
+    }
+    final anchor = _anchor(body);
+    return <TextEdit>[
+      Insertion(
+        offset: anchor?.end ?? body.leftBracket.end,
+        text: anchor == null ? '\n$indent$method\n' : '\n\n$indent$method',
+      ),
+    ];
   }
 
   /// The text of the new `props`, its first line without [indent].

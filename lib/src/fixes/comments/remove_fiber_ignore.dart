@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/src/analysis/comments/ignore_comment.dart';
+import 'package:fiber_lint/src/base/fix/quick_fix.dart';
+import 'package:fiber_lint/src/base/fix/text_edit.dart';
 
 /// The quick fix of `no_fiber_ignore`: removes the code from the ignore
 /// comment, and the comment with it when nothing else is left in it.
@@ -47,7 +47,7 @@ import 'package:fiber_lint/src/analysis/comments/ignore_comment.dart';
 ///
 /// A comment on a line of its own goes with its line; one at the end of a
 /// line of code goes with the spaces before it.
-final class RemoveFiberIgnore extends ResolvedCorrectionProducer {
+final class RemoveFiberIgnore extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.removeFiberIgnore',
@@ -56,30 +56,17 @@ final class RemoveFiberIgnore extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  RemoveFiberIgnore({required super.context});
+  RemoveFiberIgnore({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final offset = diagnosticOffset ?? selectionOffset;
     for (final comment in IgnoreComment.allIn(unit)) {
-      final codes = comment.codes;
-      final index = codes.indexWhere((code) => code.offset == offset);
+      final index = comment.codes.indexWhere((code) => code.offset == offset);
       if (index == -1) continue;
-      final range = _rangeOf(comment: comment, index: index);
-      await builder.addDartFileEdit(file, (builder) {
-        builder.addDeletion(range);
-      });
-      return;
+      return <TextEdit>[Deletion(_rangeOf(comment: comment, index: index))];
     }
+    return const <TextEdit>[];
   }
 
   /// What to delete for the code at [index] of [comment]: the code with

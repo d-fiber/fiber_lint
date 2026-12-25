@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
@@ -38,6 +37,7 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/src/analysis/names/boolean_name.dart';
+import 'package:fiber_lint/src/base/fix/quick_fix.dart';
 
 /// The quick fix of `boolean_name_is`: puts `is` first in the name of a
 /// boolean, as `isEnabled` for `enabled`, at its declaration and at its
@@ -52,23 +52,17 @@ import 'package:fiber_lint/src/analysis/names/boolean_name.dart';
 /// is renamed by hand, with its reads, and so is a name whose new one is
 /// already taken in the file, the class or the library, which the rename
 /// would hide or collide with.
-final class RenameBoolean extends ResolvedCorrectionProducer {
+final class RenameBoolean extends SingleLocationFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.renameBoolean', DartFixKindPriority.standard, "Rename to '{0}'");
 
   String _renamed = '';
 
   /// The fix for the diagnostic of [context].
-  RenameBoolean({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.singleLocation;
+  RenameBoolean({required super.context}) : super(fixKind: kind);
 
   @override
   List<String> get fixArguments => <String>[_renamed];
-
-  @override
-  FixKind get fixKind => kind;
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a record: a record has no name, so a value that holds
 /// several values is a dedicated model, a final class with named fields.
@@ -75,7 +75,7 @@ import 'package:analyzer/error/error.dart';
 /// A record inside another one is reported once, with the outer one. The
 /// generated `*.g.dart` files are left alone. The rule has no quick fix:
 /// the model needs a name and a home, which only its author can give.
-final class NoRecords extends AnalysisRule {
+final class NoRecords extends CodeRule {
   /// The diagnostic: `{0}` is what holds the record.
   static const LintCode code = LintCode(
     'no_records',
@@ -85,10 +85,7 @@ final class NoRecords extends AnalysisRule {
   );
 
   /// The rule, as the plugins register it.
-  NoRecords() : super(name: 'no_records', description: 'A record has no name: write a dedicated model instead.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  NoRecords() : super(code: code, description: 'A record has no name: write a dedicated model instead.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -106,36 +103,31 @@ final class NoRecords extends AnalysisRule {
 }
 
 /// Reports the records that break [NoRecords].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final NoRecords rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
-
-  bool get _isGenerated => (context.currentUnit?.file.path ?? '').endsWith('.g.dart');
+final class _Visitor extends RuleVisitor<NoRecords> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitRecordTypeAnnotation(RecordTypeAnnotation node) {
-    if (_isGenerated || node.parent?.thisOrAncestorOfType<RecordTypeAnnotation>() != null) return;
+    if (isGenerated || node.parent?.thisOrAncestorOfType<RecordTypeAnnotation>() != null) return;
     rule.reportAtNode(node, arguments: const <Object>['type']);
   }
 
   @override
   void visitRecordLiteral(RecordLiteral node) {
-    if (_isGenerated || node.parent?.thisOrAncestorOfType<RecordLiteral>() != null) return;
+    if (isGenerated || node.parent?.thisOrAncestorOfType<RecordLiteral>() != null) return;
     rule.reportAtNode(node, arguments: const <Object>['value']);
   }
 
   @override
   void visitRecordPattern(RecordPattern node) {
-    if (_isGenerated || node.parent?.thisOrAncestorOfType<RecordPattern>() != null) return;
+    if (isGenerated || node.parent?.thisOrAncestorOfType<RecordPattern>() != null) return;
     rule.reportAtNode(node, arguments: const <Object>['pattern']);
   }
 
   @override
   void visitNamedType(NamedType node) {
     final alias = node.element;
-    if (_isGenerated || alias is! TypeAliasElement || !_holdsRecord(alias.aliasedType) || _isOwn(alias)) return;
+    if (isGenerated || alias is! TypeAliasElement || !_holdsRecord(alias.aliasedType) || _isOwn(alias)) return;
     rule.reportAtNode(node, arguments: const <Object>['type']);
   }
 
@@ -161,7 +153,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   /// from, and one that a generic function only passes along, as
   /// `tasks.map((task) => (task, 1))`, where it is written.
   void _checkUse({required Expression node, required Element? element, required Expression? target}) {
-    if (_isGenerated || element == null || _isOwn(element)) return;
+    if (isGenerated || element == null || _isOwn(element)) return;
     final declared = switch (element) {
       ExecutableElement(:final returnType) => returnType,
       VariableElement(:final type) => type,

@@ -27,38 +27,49 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
-import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
-import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
-import 'package:fiber_lint/src/rules/style/unused_callback_parameter.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:fiber_lint/src/base/fix/text_edit.dart';
 
-/// The quick fix of `unused_callback_parameter`: names the parameter `_`.
-final class RenameToWildcard extends ResolvedCorrectionProducer {
-  /// The fix kind.
-  static const kind = FixKind('fiber.fix.renameToWildcard', DartFixKindPriority.standard, "Name the parameter '_'");
+/// The edits of one file when a quick fix changes how parameters are
+/// passed: each parameter list that declares one of them is written again,
+/// and each kind of fix adds what its calls need.
+abstract class ParameterEdits extends RecursiveAstVisitor<void> {
+  /// The text of the file.
+  final String content;
 
-  /// The fix for the diagnostic of [context].
-  RenameToWildcard({required super.context});
+  /// The edits found so far, in the order of the file.
+  final List<TextEdit> edits = <TextEdit>[];
+
+  /// The edits of a file of [content].
+  ParameterEdits(this.content);
+
+  /// Whether the fix rewrites [parameter].
+  bool isMoved(FormalParameter parameter);
+
+  /// The parameters of a list of [all], [moved] rewritten, without the
+  /// parentheses.
+  String listOf({required List<FormalParameter> all, required List<FormalParameter> moved});
+
+  /// The source of [parameter].
+  String textOf(FormalParameter parameter) => content.substring(parameter.offset, parameter.end);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
-    final parameter = node.thisOrAncestorOfType<FormalParameter>();
-    final name = parameter?.name;
-    if (name == null) return;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(name.offset, name.length), UnusedCallbackParameter.wildcard);
-    });
+  void visitFormalParameterList(FormalParameterList node) {
+    final all = node.parameters;
+    final moved = <FormalParameter>[
+      for (final parameter in all)
+        if (isMoved(parameter)) parameter,
+    ];
+    if (moved.isNotEmpty) {
+      edits.add(
+        Replacement.between(
+          offset: node.leftParenthesis.end,
+          end: node.rightParenthesis.offset,
+          text: listOf(all: all, moved: moved),
+        ),
+      );
+    }
+    super.visitFormalParameterList(node);
   }
 }

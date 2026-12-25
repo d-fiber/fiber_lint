@@ -27,22 +27,22 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_lint/src/fixes/parameters/rename_to_wildcard.dart';
+import 'package:fiber_lint/src/fixes/parameters/write_parameter_positional.dart';
+import 'package:fiber_lint/src/fixes/parameters/write_parameters_named.dart';
 import 'package:fiber_lint/src/fixes/parity/write_parity_props.dart';
 import 'package:fiber_lint/src/fixes/style/add_extension_suffix.dart';
 import 'package:fiber_lint/src/fixes/style/rename_boolean.dart';
-import 'package:fiber_lint/src/fixes/style/rename_to_wildcard.dart';
 import 'package:fiber_lint/src/fixes/style/write_guard_on_one_line.dart';
 import 'package:fiber_lint/src/fixes/style/write_map.dart';
-import 'package:fiber_lint/src/fixes/style/write_parameter_positional.dart';
-import 'package:fiber_lint/src/fixes/style/write_parameters_named.dart';
+import 'package:fiber_lint/src/rules/parameters/named_parameters_from_two.dart';
+import 'package:fiber_lint/src/rules/parameters/single_parameter_positional.dart';
+import 'package:fiber_lint/src/rules/parameters/unused_callback_parameter.dart';
 import 'package:fiber_lint/src/rules/parity/parity_missing_prop.dart';
 import 'package:fiber_lint/src/rules/style/boolean_name_is.dart';
 import 'package:fiber_lint/src/rules/style/extension_name_suffix.dart';
 import 'package:fiber_lint/src/rules/style/guard_on_one_line.dart';
-import 'package:fiber_lint/src/rules/style/named_parameters_from_two.dart';
 import 'package:fiber_lint/src/rules/style/prefer_map_over_collection_for.dart';
-import 'package:fiber_lint/src/rules/style/single_parameter_positional.dart';
-import 'package:fiber_lint/src/rules/style/unused_callback_parameter.dart';
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
