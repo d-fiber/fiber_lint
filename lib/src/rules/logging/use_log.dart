@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on `print`, `debugPrint` and `log`, called or passed as in
 /// `names.forEach(print)`: a project writes in its logs with log.
@@ -54,7 +54,7 @@ import 'package:analyzer/error/error.dart';
 /// The tests, the generated files and the command line tools of the `bin/`
 /// and `tool/` folders of a package, which write to the terminal on
 /// purpose, are not reported.
-final class UseLog extends AnalysisRule {
+final class UseLog extends CodeRule {
   /// The diagnostic: `{0}` is the function called.
   static const LintCode code = LintCode(
     'use_log',
@@ -66,10 +66,7 @@ final class UseLog extends AnalysisRule {
   );
 
   /// The rule, as the plugins register it.
-  UseLog() : super(name: 'use_log', description: 'Logs are written with log, not print.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  UseLog() : super(code: code, description: 'Logs are written with log, not print.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -109,11 +106,8 @@ const Map<String, String> _consoleWriters = <String, String>{
 final RegExp _toolFolder = RegExp(r'[/\\](bin|tool)[/\\]');
 
 /// Reports the calls and the tear-offs that break [UseLog].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final UseLog rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<UseLog> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitMethodInvocation(MethodInvocation node) => _check(node: node, function: node.methodName);

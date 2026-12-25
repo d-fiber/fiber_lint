@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -37,6 +36,7 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
+import 'package:fiber_lint/src/base/fix/quick_fix.dart';
 
 /// The quick fix of `single_parameter_positional`: writes the parameter
 /// positional, as `(bool isAllowed)` for `({required bool isAllowed})`,
@@ -49,21 +49,12 @@ import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
 /// parameter, so one fix changes every file that would no longer compile,
 /// and it is not offered when one of them tears the function off, as
 /// `final greet = hello;`, whose type would no longer match.
-final class WriteParameterPositional extends ResolvedCorrectionProducer {
+final class WriteParameterPositional extends AutomaticFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.writeParameterPositional', DartFixKindPriority.standard, 'Make it positional');
 
   /// The fix for the diagnostic of [context].
-  WriteParameterPositional({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
+  WriteParameterPositional({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

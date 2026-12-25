@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/control/collection_for.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a list or a set literal that only maps each element of an
 /// iterable: it is written with `map`, in the UI, the providers and the
@@ -63,7 +63,7 @@ import 'package:fiber_lint/src/analysis/control/collection_for.dart';
 /// The quick fix writes the `map`, with its type argument only when the
 /// values would otherwise give another type than the literal, as
 /// `.map<Object>((task) => task.title).toList()` for an `<Object>[...]`.
-final class PreferMapOverCollectionFor extends AnalysisRule {
+final class PreferMapOverCollectionFor extends CodeRule {
   /// The diagnostic: `{0}` is `toList` or `toSet`.
   static const LintCode code = LintCode(
     'prefer_map_over_collection_for',
@@ -74,13 +74,7 @@ final class PreferMapOverCollectionFor extends AnalysisRule {
 
   /// The rule, as the plugins register it.
   PreferMapOverCollectionFor()
-    : super(
-        name: 'prefer_map_over_collection_for',
-        description: 'A literal that only maps each element is written with map.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A literal that only maps each element is written with map.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -92,11 +86,8 @@ final class PreferMapOverCollectionFor extends AnalysisRule {
 }
 
 /// Reports the literals that break [PreferMapOverCollectionFor].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final PreferMapOverCollectionFor rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<PreferMapOverCollectionFor> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitListLiteral(ListLiteral node) => _check(node);
@@ -105,7 +96,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitSetOrMapLiteral(SetOrMapLiteral node) => _check(node);
 
   void _check(TypedLiteral node) {
-    if ((context.currentUnit?.file.path ?? '').endsWith('.g.dart')) return;
+    if (isGenerated) return;
     final mapping = CollectionFor.of(node);
     if (mapping == null) return;
     rule.reportAtNode(node, arguments: <Object>[if (mapping.isSet) 'toSet' else 'toList']);

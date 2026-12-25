@@ -27,44 +27,30 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/src/analysis/layout/blank_line_between.dart';
+import 'package:fiber_lint/src/base/fix/quick_fix.dart';
+import 'package:fiber_lint/src/base/fix/text_edit.dart';
 
 /// The quick fix of `no_blank_line_between_fields`: removes the blank line
 /// above the field or the value.
-final class RemoveBlankLine extends ResolvedCorrectionProducer {
+final class RemoveBlankLine extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.removeBlankLine', DartFixKindPriority.standard, 'Remove the blank line');
 
   /// The fix for the diagnostic of [context].
-  RemoveBlankLine({required super.context});
+  RemoveBlankLine({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final declaration =
         node.thisOrAncestorOfType<FieldDeclaration>() ?? node.thisOrAncestorOfType<EnumConstantDeclaration>();
-    if (declaration == null) return;
-    final blank = BlankLineBetween.above(declaration);
-    if (blank == null) return;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(
-        SourceRange(blank.offset, blank.end - blank.offset),
-        blank.replacement(unitResult.content),
-      );
-    });
+    final blank = declaration == null ? null : BlankLineBetween.above(declaration);
+    if (blank == null) return const <TextEdit>[];
+    return <TextEdit>[
+      Replacement.between(offset: blank.offset, end: blank.end, text: blank.replacement(unitResult.content)),
+    ];
   }
 }

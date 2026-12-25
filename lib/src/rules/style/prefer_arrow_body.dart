@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/type_system.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/functions/arrow_body.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a function, a method or a callback whose block does only one
 /// thing: it is written with `=>`.
@@ -63,7 +63,7 @@ import 'package:fiber_lint/src/analysis/functions/arrow_body.dart';
 /// generated file. The quick
 /// fix rewrites the body,
 /// and the fix command rewrites every body of a project.
-final class PreferArrowBody extends AnalysisRule {
+final class PreferArrowBody extends CodeRule {
   /// The diagnostic: `{0}` is the new body.
   static const LintCode code = LintCode(
     'prefer_arrow_body',
@@ -75,14 +75,11 @@ final class PreferArrowBody extends AnalysisRule {
   /// The rule, as the plugins register it.
   PreferArrowBody()
     : super(
-        name: 'prefer_arrow_body',
+        code: code,
         description:
             'A function, a method or a callback that does only one thing is '
             'written with =>.',
       );
-
-  @override
-  LintCode get diagnosticCode => code;
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -100,11 +97,8 @@ const int _shownLength = 40;
 final RegExp _spaces = RegExp(r'\s+');
 
 /// Reports the bodies that break [PreferArrowBody].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final PreferArrowBody rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<PreferArrowBody> {
+  _Visitor({required super.rule, required super.context});
 
   TypeSystem get _typeSystem => context.typeSystem;
 
@@ -115,7 +109,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitMethodDeclaration(MethodDeclaration node) => _check(node.body);
 
   void _check(FunctionBody body) {
-    if ((context.currentUnit?.file.path ?? '').endsWith('.g.dart')) return;
+    if (isGenerated) return;
     final arrow = ArrowBody.of(body: body, typeSystem: _typeSystem);
     if (arrow == null) return;
     final content = context.currentUnit?.content;

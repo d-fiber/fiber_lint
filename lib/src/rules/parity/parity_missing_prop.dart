@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/parity/parity_class.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a field of a `Parity` class that its `props` leaves
 /// out: two values that differ only by that field would be equal, and a set
@@ -66,7 +66,7 @@ import 'package:fiber_lint/src/analysis/parity/parity_class.dart';
 /// A subclass that adds a field and keeps the `props` of its superclass is
 /// reported too. A field left out on purpose carries `@ParityIgnore()`.
 /// The quick fix writes the missing fields at the end of `props`.
-final class ParityMissingProp extends AnalysisRule {
+final class ParityMissingProp extends CodeRule {
   /// The diagnostic: `{0}` is the field, `{1}` the class.
   static const LintCode code = LintCode(
     'parity_missing_prop',
@@ -79,11 +79,7 @@ final class ParityMissingProp extends AnalysisRule {
   );
 
   /// The rule, as the plugins register it.
-  ParityMissingProp()
-    : super(name: 'parity_missing_prop', description: 'The props of a Parity class name all its fields.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  ParityMissingProp() : super(code: code, description: 'The props of a Parity class name all its fields.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
@@ -91,15 +87,12 @@ final class ParityMissingProp extends AnalysisRule {
 }
 
 /// Reports the fields that break [ParityMissingProp].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ParityMissingProp rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<ParityMissingProp> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitClassDeclaration(ClassDeclaration node) {
-    if ((context.currentUnit?.file.path ?? '').endsWith('.g.dart')) return;
+    if (isGenerated) return;
     final parity = ParityClass.of(node);
     if (parity == null) return;
     final className = node.namePart.typeName;

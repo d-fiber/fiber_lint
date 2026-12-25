@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// The packages inside Fiber, which a project reaches through its umbrella
 /// packages only.
@@ -62,7 +62,7 @@ const List<String> fiberInnerPackages = <String>[
 ///
 /// The generated files, which their builders write with these imports, are
 /// not reported.
-final class ImportThroughUmbrella extends AnalysisRule {
+final class ImportThroughUmbrella extends CodeRule {
   /// The diagnostic: `{0}` is the package imported.
   static const LintCode code = LintCode(
     'import_through_umbrella',
@@ -74,14 +74,11 @@ final class ImportThroughUmbrella extends AnalysisRule {
   /// The rule, as the plugins register it.
   ImportThroughUmbrella()
     : super(
-        name: 'import_through_umbrella',
+        code: code,
         description:
             'The packages inside Fiber are imported through the umbrella '
             'packages of the project.',
       );
-
-  @override
-  LintCode get diagnosticCode => code;
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -93,11 +90,8 @@ final class ImportThroughUmbrella extends AnalysisRule {
 }
 
 /// Reports the directives that break [ImportThroughUmbrella].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ImportThroughUmbrella rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<ImportThroughUmbrella> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitImportDirective(ImportDirective node) => _checkDirective(node);
@@ -116,7 +110,6 @@ final class _Visitor extends SimpleAstVisitor<void> {
 
   void _check(StringLiteral uri) {
     final value = uri.stringValue ?? '';
-    final path = context.currentUnit?.file.path ?? '';
     if (!value.startsWith('package:') || path.endsWith('.g.dart')) return;
     final name = value.substring('package:'.length).split('/').first;
     if (fiberInnerPackages.contains(name)) {

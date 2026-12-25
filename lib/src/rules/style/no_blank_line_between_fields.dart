@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/layout/blank_line_between.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a blank line between two fields of a class, or two values
 /// of an enum, that no comment separates: written one after the other,
@@ -56,7 +56,7 @@ import 'package:fiber_lint/src/analysis/layout/blank_line_between.dart';
 ///
 /// A field or a value with a comment above it keeps its blank line, and so
 /// does the line between the last field and the constructor.
-final class NoBlankLineBetweenFields extends AnalysisRule {
+final class NoBlankLineBetweenFields extends CodeRule {
   /// The diagnostic: `{0}` is `field` or `value`.
   static const LintCode code = LintCode(
     'no_blank_line_between_fields',
@@ -70,14 +70,11 @@ final class NoBlankLineBetweenFields extends AnalysisRule {
   /// The rule, as the plugin registers it.
   NoBlankLineBetweenFields()
     : super(
-        name: 'no_blank_line_between_fields',
+        code: code,
         description:
             'The fields of a class and the values of an enum are written '
             'without blank lines between them.',
       );
-
-  @override
-  LintCode get diagnosticCode => code;
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -89,11 +86,8 @@ final class NoBlankLineBetweenFields extends AnalysisRule {
 }
 
 /// Reports the blank lines that break [NoBlankLineBetweenFields].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final NoBlankLineBetweenFields rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<NoBlankLineBetweenFields> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitFieldDeclaration(FieldDeclaration node) => _check(node: node, kind: 'field');
@@ -102,7 +96,7 @@ final class _Visitor extends SimpleAstVisitor<void> {
   void visitEnumConstantDeclaration(EnumConstantDeclaration node) => _check(node: node, kind: 'value');
 
   void _check({required AnnotatedNode node, required String kind}) {
-    if (context.currentUnit?.file.path.endsWith('.g.dart') ?? false) return;
+    if (isGenerated) return;
     final blank = BlankLineBetween.above(node);
     if (blank == null) return;
     rule.reportAtToken(blank.next, arguments: <Object>[kind]);

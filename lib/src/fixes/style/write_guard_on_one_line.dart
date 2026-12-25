@@ -27,17 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/src/analysis/control/guard_clause.dart';
+import 'package:fiber_lint/src/base/fix/quick_fix.dart';
+import 'package:fiber_lint/src/base/fix/text_edit.dart';
 
 /// The quick fix of `guard_on_one_line`: writes the statement of the block
 /// after the condition, as `if (disposed) return;`.
-final class WriteGuardOnOneLine extends ResolvedCorrectionProducer {
+final class WriteGuardOnOneLine extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind(
     'fiber.fix.writeGuardOnOneLine',
@@ -46,25 +45,13 @@ final class WriteGuardOnOneLine extends ResolvedCorrectionProducer {
   );
 
   /// The fix for the diagnostic of [context].
-  WriteGuardOnOneLine({required super.context});
+  WriteGuardOnOneLine({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
+  List<TextEdit> get edits {
     final statement = node.thisOrAncestorOfType<IfStatement>();
-    if (statement == null) return;
-    final guard = GuardClause.of(statement: statement, content: unitResult.content);
-    if (guard == null) return;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(guard.offset, guard.end - guard.offset), guard.replacement);
-    });
+    final guard = statement == null ? null : GuardClause.of(statement: statement, content: unitResult.content);
+    if (guard == null) return const <TextEdit>[];
+    return <TextEdit>[Replacement.between(offset: guard.offset, end: guard.end, text: guard.replacement)];
   }
 }

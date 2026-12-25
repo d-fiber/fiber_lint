@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/analysis/features.dart';
@@ -35,6 +34,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a parameter of a callback that the callback never reads:
 /// it is named `_`.
@@ -61,7 +62,7 @@ import 'package:analyzer/error/error.dart';
 /// so are the generated files and the libraries written in a version of
 /// Dart without wildcards. The quick fix writes `_`, and the fix command writes
 /// it everywhere.
-final class UnusedCallbackParameter extends AnalysisRule {
+final class UnusedCallbackParameter extends CodeRule {
   /// The diagnostic: `{0}` is the parameter.
   static const LintCode code = LintCode(
     'unused_callback_parameter',
@@ -74,11 +75,7 @@ final class UnusedCallbackParameter extends AnalysisRule {
   static const String wildcard = '_';
 
   /// The rule, as the plugins register it.
-  UnusedCallbackParameter()
-    : super(name: 'unused_callback_parameter', description: "A parameter a callback never reads is named '_'.");
-
-  @override
-  LintCode get diagnosticCode => code;
+  UnusedCallbackParameter() : super(code: code, description: "A parameter a callback never reads is named '_'.");
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -88,16 +85,12 @@ final class UnusedCallbackParameter extends AnalysisRule {
 }
 
 /// Reports the parameters that break [UnusedCallbackParameter].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final UnusedCallbackParameter rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<UnusedCallbackParameter> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitFunctionExpression(FunctionExpression node) {
     final parameters = node.parameters?.parameters;
-    final path = context.currentUnit?.file.path ?? '';
     if (node.parent is FunctionDeclaration || parameters == null || path.endsWith('.g.dart')) {
       return;
     }

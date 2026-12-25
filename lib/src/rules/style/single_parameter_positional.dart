@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -37,6 +36,8 @@ import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 import 'package:fiber_lint/src/analysis/names/boolean_declaration.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a function, a method or a constructor whose only parameter
 /// is a required named one: a single parameter is positional.
@@ -88,7 +89,7 @@ import 'package:fiber_lint/src/analysis/names/boolean_declaration.dart';
 /// The quick fix writes the parameter positional, with the overrides and
 /// the `super.` parameters that follow it, then removes the label of every
 /// call, in every file of the package.
-final class SingleParameterPositional extends AnalysisRule {
+final class SingleParameterPositional extends CodeRule {
   /// The annotations of the classes whose generated code builds them with
   /// named parameters.
   static const List<String> namedBuildAnnotations = <String>['Table', 'DatabaseView', 'NavigatorView'];
@@ -108,13 +109,7 @@ final class SingleParameterPositional extends AnalysisRule {
 
   /// The rule, as the plugins register it.
   SingleParameterPositional()
-    : super(
-        name: 'single_parameter_positional',
-        description: 'A single parameter is positional; from two on, they are named.',
-      );
-
-  @override
-  LintCode get diagnosticCode => code;
+    : super(code: code, description: 'A single parameter is positional; from two on, they are named.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -127,15 +122,12 @@ final class SingleParameterPositional extends AnalysisRule {
 }
 
 /// Reports the declarations that break [SingleParameterPositional].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final SingleParameterPositional rule;
-  final RuleContext context;
-
+final class _Visitor extends RuleVisitor<SingleParameterPositional> {
   LibraryElement? _library;
   TornOffFunctions? _tornOff;
   List<Element>? _redirectTargets;
 
-  _Visitor({required this.rule, required this.context});
+  _Visitor({required super.rule, required super.context});
 
   /// The functions of the library that are torn off, read once per library.
   TornOffFunctions get _tornOffFunctions {

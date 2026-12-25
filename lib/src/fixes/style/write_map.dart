@@ -27,7 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/precedence.dart';
@@ -37,6 +36,7 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/src/analysis/control/collection_for.dart';
+import 'package:fiber_lint/src/base/fix/quick_fix.dart';
 
 /// The quick fix of `prefer_map_over_collection_for`: writes the literal
 /// with `map`, as `tasks.map((task) => task.title).toList()` for
@@ -48,21 +48,12 @@ import 'package:fiber_lint/src/analysis/control/collection_for.dart';
 /// argument of the literal goes to `map` only when the values would give
 /// another type: `<Object>[for (final task in tasks) task.title]` becomes
 /// `tasks.map<Object>((task) => task.title).toList()`.
-final class WriteMap extends ResolvedCorrectionProducer {
+final class WriteMap extends AutomaticFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.writeMap', DartFixKindPriority.standard, 'Write it with map');
 
   /// The fix for the diagnostic of [context].
-  WriteMap({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
+  WriteMap({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

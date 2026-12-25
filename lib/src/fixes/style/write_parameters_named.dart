@@ -26,7 +26,7 @@
 // Unauthorized copying or reproduction of this script, in whole or in part,
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
+
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -36,6 +36,7 @@ import 'package:analyzer/source/source_range.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
+import 'package:fiber_lint/src/base/fix/quick_fix.dart';
 
 /// The quick fix of `named_parameters_from_two`: writes the positional
 /// parameters named, `required` when they were required, as
@@ -50,21 +51,12 @@ import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
 /// private or the wildcard `_`, which a named parameter cannot be, or when
 /// a file of the package tears the function off, as `list.sort(compare)`,
 /// whose type would no longer match.
-final class WriteParametersNamed extends ResolvedCorrectionProducer {
+final class WriteParametersNamed extends AutomaticFix {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.writeParametersNamed', DartFixKindPriority.standard, 'Make them named');
 
   /// The fix for the diagnostic of [context].
-  WriteParametersNamed({required super.context});
-
-  @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
+  WriteParametersNamed({required super.context}) : super(fixKind: kind);
 
   @override
   Future<void> compute(ChangeBuilder builder) async {

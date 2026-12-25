@@ -27,38 +27,28 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
 import 'package:analysis_server_plugin/edit/dart/dart_fix_kind_priority.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/source_range.dart';
-import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_plugin/utilities/fixes/fixes.dart';
+import 'package:fiber_lint/src/base/fix/quick_fix.dart';
+import 'package:fiber_lint/src/base/fix/text_edit.dart';
 import 'package:fiber_lint/src/rules/style/unused_callback_parameter.dart';
 
 /// The quick fix of `unused_callback_parameter`: names the parameter `_`.
-final class RenameToWildcard extends ResolvedCorrectionProducer {
+final class RenameToWildcard extends AutomaticFix with FileEdits {
   /// The fix kind.
   static const kind = FixKind('fiber.fix.renameToWildcard', DartFixKindPriority.standard, "Name the parameter '_'");
 
   /// The fix for the diagnostic of [context].
-  RenameToWildcard({required super.context});
+  RenameToWildcard({required super.context}) : super(fixKind: kind);
 
   @override
-  CorrectionApplicability get applicability => CorrectionApplicability.automatically;
-
-  @override
-  FixKind get fixKind => kind;
-
-  @override
-  FixKind get multiFixKind => kind;
-
-  @override
-  Future<void> compute(ChangeBuilder builder) async {
-    final parameter = node.thisOrAncestorOfType<FormalParameter>();
-    final name = parameter?.name;
-    if (name == null) return;
-    await builder.addDartFileEdit(file, (builder) {
-      builder.addSimpleReplacement(SourceRange(name.offset, name.length), UnusedCallbackParameter.wildcard);
-    });
+  List<TextEdit> get edits {
+    final name = node.thisOrAncestorOfType<FormalParameter>()?.name;
+    if (name == null) return const <TextEdit>[];
+    return <TextEdit>[
+      Replacement(range: SourceRange(name.offset, name.length), text: UnusedCallbackParameter.wildcard),
+    ];
   }
 }

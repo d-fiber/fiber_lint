@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/parity/parity_class.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a prop of a `Parity` class that does not give one of its
 /// fields as it should: a getter or a computation, a field given twice
@@ -59,7 +59,7 @@ import 'package:fiber_lint/src/analysis/parity/parity_class.dart';
 /// ```
 ///
 /// The quick fix writes `props` again from the fields of the class.
-final class ParityUnknownProp extends AnalysisRule {
+final class ParityUnknownProp extends CodeRule {
   /// The diagnostic: `{0}` is the name given, `{1}` what is wrong.
   static const LintCode code = LintCode(
     'parity_unknown_prop',
@@ -73,14 +73,11 @@ final class ParityUnknownProp extends AnalysisRule {
   /// The rule, as the plugins register it.
   ParityUnknownProp()
     : super(
-        name: 'parity_unknown_prop',
+        code: code,
         description:
             'The props of a Parity class are its fields, once each, under '
             'their own name.',
       );
-
-  @override
-  LintCode get diagnosticCode => code;
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) =>
@@ -88,15 +85,12 @@ final class ParityUnknownProp extends AnalysisRule {
 }
 
 /// Reports the props that break [ParityUnknownProp].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final ParityUnknownProp rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<ParityUnknownProp> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitClassDeclaration(ClassDeclaration node) {
-    if ((context.currentUnit?.file.path ?? '').endsWith('.g.dart')) return;
+    if (isGenerated) return;
     final parity = ParityClass.of(node);
     if (parity == null) return;
     final className = node.namePart.typeName.lexeme;

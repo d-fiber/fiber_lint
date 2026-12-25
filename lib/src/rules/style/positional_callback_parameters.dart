@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
+import 'package:fiber_lint/src/base/rule/code_rule.dart';
+import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// A warning on a callback type with named parameters: the parameters of a
 /// `Function` type, a function `typedef` or a function-typed parameter are
@@ -58,7 +58,7 @@ import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 /// A member that overrides another one keeps the types it inherits, and is
 /// not reported. Functions, methods and constructors are the concern of
 /// `named_parameters_from_two`.
-final class PositionalCallbackParameters extends AnalysisRule {
+final class PositionalCallbackParameters extends CodeRule {
   /// The diagnostic: `{0}` is the number of named parameters.
   static const LintCode code = LintCode(
     'positional_callback_parameters',
@@ -70,11 +70,7 @@ final class PositionalCallbackParameters extends AnalysisRule {
   );
 
   /// The rule, as the plugins register it.
-  PositionalCallbackParameters()
-    : super(name: 'positional_callback_parameters', description: 'The parameters of a callback type are positional.');
-
-  @override
-  LintCode get diagnosticCode => code;
+  PositionalCallbackParameters() : super(code: code, description: 'The parameters of a callback type are positional.');
 
   @override
   void registerNodeProcessors(RuleVisitorRegistry registry, RuleContext context) {
@@ -87,11 +83,8 @@ final class PositionalCallbackParameters extends AnalysisRule {
 }
 
 /// Reports the callback types that break [PositionalCallbackParameters].
-final class _Visitor extends SimpleAstVisitor<void> {
-  final PositionalCallbackParameters rule;
-  final RuleContext context;
-
-  _Visitor({required this.rule, required this.context});
+final class _Visitor extends RuleVisitor<PositionalCallbackParameters> {
+  _Visitor({required super.rule, required super.context});
 
   @override
   void visitGenericFunctionType(GenericFunctionType node) => _check(node.parameters);
@@ -104,7 +97,6 @@ final class _Visitor extends SimpleAstVisitor<void> {
       _check(node.formalParameters);
 
   void _check(FormalParameterList parameters) {
-    final path = context.currentUnit?.file.path ?? '';
     final named = parameters.parameters.where((parameter) => parameter.isNamed).length;
     if (named == 0 || path.endsWith('.g.dart') || overridesInherited(_declaringMember(parameters))) {
       return;
