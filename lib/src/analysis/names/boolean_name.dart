@@ -130,7 +130,10 @@ final class BooleanName {
   /// [name] with `is` first, as `isEnabled` for `enabled`, or `null` when
   /// [name] already starts with `is`, when that name is negative, as
   /// `isDisabled`, or when [name] starts with a modal, as `canRetry`.
-  String? get renamed => _isPrefixed || isNegative || isModal ? null : _prefixed;
+  /// `null` as well when [name] holds a `$` or an underscore after its
+  /// leading ones, as `is_enabled`: no name with `is` first would then be
+  /// well named, so a rename would be reported again.
+  String? get renamed => _isPrefixed || isNegative || isModal || _isUnusual ? null : _prefixed;
 
   /// Whether [name] starts with a word of [modals], as `canRetry`.
   bool get isModal => modals.any((word) => _startsWithWord(text: _bare, word: word, isWholeTextAllowed: true));
@@ -139,6 +142,7 @@ final class BooleanName {
   /// as `isReady` for `isNotReady` and `isEnabled` for `disabled`, or `null`
   /// when there is no obvious one, as for `isNoNetwork`.
   String? get suggestion {
+    if (_isUnusual) return null;
     final renamed = this.renamed;
     if (renamed != null) return renamed;
     final prefixed = _prefixed;
@@ -154,6 +158,8 @@ final class BooleanName {
   String get _underscores => RegExp('^_*').firstMatch(name)?.group(0) ?? '';
 
   String get _bare => name.substring(_underscores.length);
+
+  bool get _isUnusual => _bare.contains(r'$') || _bare.contains('_');
 
   bool get _isPrefixed => _startsWithWord(text: _bare, word: prefix);
 

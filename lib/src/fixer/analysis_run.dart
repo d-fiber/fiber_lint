@@ -62,9 +62,8 @@ final class AnalysisRun {
         cause: error,
       );
     }
-    final output = result.stdout as String;
-    final start = output.indexOf('{');
-    if (start < 0) {
+    final json = reportOf(result.stdout as String);
+    if (json == null) {
       throw CommonLintsException(
         code: CommonLintsErrorCode.analysisFailed,
         message:
@@ -74,7 +73,7 @@ final class AnalysisRun {
     }
     final Object? report;
     try {
-      report = jsonDecode(output.substring(start));
+      report = jsonDecode(json);
     } on FormatException catch (error) {
       throw CommonLintsException(
         code: CommonLintsErrorCode.analysisFailed,
@@ -86,5 +85,15 @@ final class AnalysisRun {
       return <ReportedDiagnostic>[for (final entry in entries) ?ReportedDiagnostic.fromJson(entry)];
     }
     return const <ReportedDiagnostic>[];
+  }
+
+  /// The JSON report in [output], what `dart analyze --format=json` prints:
+  /// from its line that starts with `{"version"`, or else its first line
+  /// that starts with `{`, so that a warning printed before the report,
+  /// even one holding a brace, is skipped. `null` when there is none.
+  static String? reportOf(String output) {
+    final version = RegExp(r'^\{"version"', multiLine: true).firstMatch(output);
+    final start = version?.start ?? RegExp(r'^\{', multiLine: true).firstMatch(output)?.start;
+    return start == null ? null : output.substring(start);
   }
 }

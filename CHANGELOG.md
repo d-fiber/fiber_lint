@@ -1,3 +1,11 @@
+## 1.5.0
+
+* The rules leave alone every file that a generator writes: the files named as the usual generators name them (`.g.dart`, `.freezed.dart`, `.mocks.dart`, `.gr.dart`, `.config.dart` and the `.pb*.dart` files of protobuf) and any file whose comments at its top say it is generated code, as `// GENERATED CODE - DO NOT MODIFY BY HAND`.
+* The fix command no longer hides a failure of `dart format`: `FixReport.formatFailure` gives why it failed, and the command writes it on stderr. The fixes are kept.
+* The fix command reads the report of `dart analyze` from its own line, so a warning printed before it, even one with a brace, no longer makes the run fail.
+* `boolean_name_is` suggests no new name for a name with a `$` or an underscore inside, as `is_enabled`, which no name with `is` first would make well named: the editor rename is not offered, and the message asks for a name in camel case.
+* The documentation of `use_log` says that `stdout`, `stderr` and `Zone.print` are left alone, and when a file out of any package counts as a tool.
+
 ## 1.4.0
 
 * Adds what the rules of a plugin are built on, exported by the new library `package:fiber_lint/rule_kit.dart`: `CodeRule`, a rule named after the one code it reports, and `RuleVisitor`, the visitor that holds the rule and the file it checks; the quick fixes `AutomaticFix`, `SingleLocationFix` and `AcrossFilesFix`, which take their kind once, with `FileEdits` for a fix that only says what it changes in its file as `Insertion`, `Deletion` and `Replacement` edits, and `PackageFiles` for a fix that also edits the other files of the package.

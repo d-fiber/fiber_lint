@@ -31,6 +31,7 @@ import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/analysis/library/generated_file.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
@@ -53,7 +54,13 @@ import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 ///
 /// The tests, the generated files and the command line tools of the `bin/`
 /// and `tool/` folders of a package, which write to the terminal on
-/// purpose, are not reported.
+/// purpose, are not reported. A file out of any package counts as such a
+/// tool when its path holds a `bin` or a `tool` folder.
+///
+/// Only these three functions are reported: `stdout.write`,
+/// `stderr.writeln` and `Zone.print` are left alone, since a command line
+/// tool writes its output with them on purpose, and that output is not a
+/// log.
 final class UseLog extends CodeRule {
   /// The diagnostic: `{0}` is the function called.
   static const LintCode code = LintCode(
@@ -82,7 +89,7 @@ final class UseLog extends CodeRule {
   /// `tool/` folder at the root of its package, or in any such folder when
   /// the package is unknown.
   static bool _isExempt({required String path, required RuleContext context}) {
-    if (path.endsWith('.g.dart')) return true;
+    if (isGeneratedUnit(context)) return true;
     final root = context.package?.root;
     if (root == null) return _toolFolder.hasMatch(path);
     final paths = root.provider.pathContext;

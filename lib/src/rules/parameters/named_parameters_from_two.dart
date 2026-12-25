@@ -33,6 +33,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
+import 'package:fiber_lint/src/analysis/library/generated_file.dart';
 import 'package:fiber_lint/src/analysis/library/library_cache.dart';
 import 'package:fiber_lint/src/analysis/members/annotation_names.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
@@ -164,7 +165,7 @@ final class _Visitor extends RuleVisitor<NamedParametersFromTwo> {
   }
 
   void _check({required FormalParameterList? parameters, required String name, required ExecutableElement? function}) {
-    if (parameters == null || path.endsWith('.g.dart')) return;
+    if (parameters == null || isGeneratedUnit(context)) return;
     final all = parameters.parameters;
     final positional = all.where((parameter) => parameter.isPositional).toList();
     if (all.length < 2 || positional.isEmpty || positional.any((parameter) => parameter is SuperFormalParameter)) {

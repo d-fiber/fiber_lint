@@ -34,6 +34,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/analysis/library/generated_file.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
@@ -91,7 +92,7 @@ final class _Visitor extends RuleVisitor<UnusedCallbackParameter> {
   @override
   void visitFunctionExpression(FunctionExpression node) {
     final parameters = node.parameters?.parameters;
-    if (node.parent is FunctionDeclaration || parameters == null || path.endsWith('.g.dart')) {
+    if (node.parent is FunctionDeclaration || parameters == null || isGeneratedUnit(context)) {
       return;
     }
     final read = _ReadElements();

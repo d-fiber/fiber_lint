@@ -30,6 +30,7 @@
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:fiber_lint/src/analysis/library/generated_file.dart';
 
 /// The visitor a rule registers for the nodes it checks: it holds the rule
 /// that reports and the context of the file being checked.
@@ -58,6 +59,7 @@ abstract class RuleVisitor<R extends AnalysisRule> extends SimpleAstVisitor<void
   /// The path of the file being checked, empty when there is none.
   String get path => context.currentUnit?.file.path ?? '';
 
-  /// Whether the file being checked is a generated `*.g.dart` part.
-  bool get isGenerated => path.endsWith('.g.dart');
+  /// Whether the file being checked is written by a generator, by its name
+  /// or by the header at its top.
+  bool get isGenerated => isGeneratedUnit(context);
 }

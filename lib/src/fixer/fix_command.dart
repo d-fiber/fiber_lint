@@ -64,6 +64,8 @@ Future<int> runFixCommand({required List<String> arguments, required List<Lint> 
     return 1;
   }
   stdout.writeln(_summary(report: report, directory: directory));
+  final formatFailure = report.formatFailure;
+  if (formatFailure != null) stderr.writeln('The fixed files could not be formatted: $formatFailure');
   return 0;
 }
 

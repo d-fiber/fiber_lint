@@ -274,4 +274,40 @@ void main() {
     expect(File(p.join(app.path, 'lib/main.dart')).readAsStringSync(), _notFinal.replaceFirst('var', 'final'));
     expect(File(p.join(app.path, 'lib/other.dart')).readAsStringSync(), _notFinal);
   });
+
+  test('a failure of dart format is reported', () async {
+    // Arrange
+    final app = _package(
+      parent: root,
+      name: 'app',
+      files: <String, List<int>>{
+        'analysis_options.yaml': utf8.encode(_finalOptions),
+        'lib/main.dart': utf8.encode('${_notFinal}int broken( {\n'),
+      },
+    );
+
+    // Act
+    final report = await LintFixer(directory: app, lints: _finalLocals).fix();
+
+    // Assert
+    expect(report.formatFailure, isNotNull);
+  });
+
+  test('a run that formats the files reports no failure', () async {
+    // Arrange
+    final app = _package(
+      parent: root,
+      name: 'app',
+      files: <String, List<int>>{
+        'analysis_options.yaml': utf8.encode(_finalOptions),
+        'lib/main.dart': utf8.encode(_notFinal),
+      },
+    );
+
+    // Act
+    final report = await LintFixer(directory: app, lints: _finalLocals).fix();
+
+    // Assert
+    expect(report.formatFailure, isNull);
+  });
 }

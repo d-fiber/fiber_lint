@@ -75,6 +75,16 @@ final class Switch {
     ]);
   }
 
+  Future<void> test_snakeCaseNameSuggestsNoRename() async {
+    // Arrange
+    const code = '''
+const bool is_enabled = true;
+''';
+
+    // Assert
+    await assertDiagnostics(code, [_at(code: code, name: 'is_enabled', correction: 'in camel case')]);
+  }
+
   Future<void> test_wellNamed() async {
     // Assert
     await assertNoDiagnostics('''

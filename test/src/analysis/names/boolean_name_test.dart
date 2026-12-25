@@ -127,5 +127,16 @@ void main() {
       expect(read.map((name) => name.isNegative), everyElement(isTrue));
       expect(read.map((name) => name.suggestion), <String?>['isKnown', 'isSaved', 'isAvailable']);
     });
+
+    test('suggests no name for a name with a dollar or an underscore inside', () {
+      // Arrange
+      const names = <String>['is_enabled', r'is$enabled', r'$enabled', 'enabled_now'];
+
+      // Act
+      final renamed = names.map((name) => BooleanName(name).renamed);
+
+      // Assert
+      expect(renamed, everyElement(isNull));
+    });
   });
 }

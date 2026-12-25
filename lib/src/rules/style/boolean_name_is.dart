@@ -31,6 +31,7 @@ import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/analysis/library/generated_file.dart';
 import 'package:fiber_lint/src/analysis/names/boolean_declaration.dart';
 import 'package:fiber_lint/src/analysis/names/boolean_name.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
@@ -95,6 +96,9 @@ final class BooleanNameIs extends CodeRule {
     if (name.isModal) {
       return "Name it with 'is' first, in other words than '${name.name}', such as 'isRetryAllowed' for 'canRetry'.";
     }
+    if (!name.isNegative && suggestion == null) {
+      return r"Name it with 'is' first, in camel case with no '$' or '_' inside, such as 'isEnabled'.";
+    }
     if (!name.isNegative) {
       return "Name it with 'is' first, such as '$suggestion', and rename its uses in other files with your editor.";
     }
@@ -139,7 +143,7 @@ final class _Visitor extends RuleVisitor<BooleanNameIs> {
 
   void _check(AstNode node) {
     final unit = context.currentUnit;
-    if (unit == null || unit.file.path.endsWith('.g.dart') || isPigeonInput(unit.unit)) return;
+    if (unit == null || isGeneratedUnit(context) || isPigeonInput(unit.unit)) return;
     final name = misnamedBoolean(node);
     if (name == null) return;
     rule.reportAtToken(name, arguments: <Object>[name.lexeme, BooleanNameIs.correction(BooleanName(name.lexeme))]);

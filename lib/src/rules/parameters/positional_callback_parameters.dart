@@ -32,6 +32,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/analysis/library/generated_file.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
@@ -98,7 +99,7 @@ final class _Visitor extends RuleVisitor<PositionalCallbackParameters> {
 
   void _check(FormalParameterList parameters) {
     final named = parameters.parameters.where((parameter) => parameter.isNamed).length;
-    if (named == 0 || path.endsWith('.g.dart') || overridesInherited(_declaringMember(parameters))) {
+    if (named == 0 || isGeneratedUnit(context) || overridesInherited(_declaringMember(parameters))) {
       return;
     }
     rule.reportAtNode(parameters, arguments: <Object>[named]);
