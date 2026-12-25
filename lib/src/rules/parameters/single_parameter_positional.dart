@@ -34,6 +34,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/functions/tear_off.dart';
+import 'package:fiber_lint/src/analysis/library/generated_file.dart';
 import 'package:fiber_lint/src/analysis/library/library_cache.dart';
 import 'package:fiber_lint/src/analysis/members/annotation_names.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
@@ -169,8 +170,7 @@ final class _Visitor extends RuleVisitor<SingleParameterPositional> {
 
   void _check({required FormalParameterList? parameters, required String name, required ExecutableElement? function}) {
     final unit = context.currentUnit;
-    final path = unit?.file.path ?? '';
-    if (parameters == null || function == null || path.endsWith('.g.dart')) return;
+    if (parameters == null || function == null || isGeneratedUnit(context)) return;
     if (unit != null && isPigeonInput(unit.unit)) return;
     final all = parameters.parameters;
     if (all.length != 1) return;

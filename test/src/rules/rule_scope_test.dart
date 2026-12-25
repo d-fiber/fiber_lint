@@ -28,6 +28,8 @@
 // in legal action.
 
 import 'package:fiber_lint/src/rules/comments/no_fiber_ignore.dart';
+import 'package:fiber_lint/src/rules/style/boolean_name_is.dart';
+import 'package:fiber_lint/src/rules/style/prefer_arrow_body.dart';
 import 'package:fiber_lint/src/rules/types/single_value_holder.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
@@ -37,6 +39,8 @@ void main() {
   defineReflectiveSuite(() {
     defineReflectiveTests(NoFiberIgnoreScopeTest);
     defineReflectiveTests(SingleValueHolderScopeTest);
+    defineReflectiveTests(GeneratedFilesTest);
+    defineReflectiveTests(GeneratedHeaderTest);
   });
 }
 
@@ -116,5 +120,75 @@ final class Cache {
   final Map<String, int> entries = <String, int>{};
 }
 ''');
+  }
+}
+
+/// `boolean_name_is` on the files that a generator writes, whatever their name.
+@reflectiveTest
+final class GeneratedFilesTest extends FixCheckTest {
+  @override
+  void setUp() {
+    rule = BooleanNameIs();
+    super.setUp();
+  }
+
+  Future<void> test_freezedFileIsLeftAlone() async {
+    // Arrange
+    final file = newFile('$testPackageLibPath/task.freezed.dart', 'const bool done = false;\n');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_mocksFileIsLeftAlone() async {
+    // Arrange
+    final file = newFile('$testPackageLibPath/task.mocks.dart', 'const bool done = false;\n');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_fileWithTheGeneratedHeaderIsLeftAlone() async {
+    // Arrange
+    final file = newFile(
+      '$testPackageLibPath/routes.dart',
+      '// GENERATED CODE - DO NOT MODIFY BY HAND\n\nconst bool done = false;\n',
+    );
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_fileThatOnlyMentionsGeneratedCodeLaterIsChecked() async {
+    // Arrange
+    const code = '''
+const bool done = false;
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+''';
+
+    // Assert
+    await assertDiagnostics(code, [lint(code.indexOf('done'), 'done'.length)]);
+  }
+}
+
+/// `prefer_arrow_body`, a rule built on `RuleVisitor`, on a file with the header of generated code.
+@reflectiveTest
+final class GeneratedHeaderTest extends FixCheckTest {
+  @override
+  void setUp() {
+    rule = PreferArrowBody();
+    super.setUp();
+  }
+
+  Future<void> test_fileWithTheGeneratedHeaderIsLeftAlone() async {
+    // Arrange
+    final file = newFile(
+      '$testPackageLibPath/routes.dart',
+      '// GENERATED CODE - DO NOT MODIFY BY HAND\n\nint twice(int value) {\n  return value * 2;\n}\n',
+    );
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
   }
 }

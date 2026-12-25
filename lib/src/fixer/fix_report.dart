@@ -50,8 +50,13 @@ final class FixReport {
   /// Every fix applied, in the order of the passes.
   final List<AppliedFix> fixes;
 
-  /// The report of [fixes].
-  const FixReport(this.fixes);
+  /// Why `dart format` failed on the changed files, `null` when it
+  /// formatted them or had nothing to format. The fixes are kept: only
+  /// their layout is left as the quick fixes wrote it.
+  final String? formatFailure;
+
+  /// The report of [fixes], and of the [formatFailure] that followed them.
+  const FixReport(this.fixes, {this.formatFailure});
 
   /// The files changed, each once, in the order of their first fix.
   List<String> get files => <String>{for (final fix in fixes) fix.path}.toList();

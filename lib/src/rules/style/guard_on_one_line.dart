@@ -32,6 +32,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/control/guard_clause.dart';
+import 'package:fiber_lint/src/analysis/library/generated_file.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
@@ -81,7 +82,7 @@ final class _Visitor extends RuleVisitor<GuardOnOneLine> {
   @override
   void visitIfStatement(IfStatement node) {
     final unit = context.currentUnit;
-    if (unit == null || unit.file.path.endsWith('.g.dart')) return;
+    if (unit == null || isGeneratedUnit(context)) return;
     final guard = GuardClause.of(statement: node, content: unit.content);
     if (guard == null) return;
     rule.reportAtNode(node.thenStatement, arguments: <Object>[guard.jump]);

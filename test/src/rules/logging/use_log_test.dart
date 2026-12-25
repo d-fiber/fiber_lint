@@ -93,6 +93,35 @@ void save() => debugPrint('saved');
     await _assertCall(code: code, call: "debugPrint('saved')");
   }
 
+  Future<void> test_outputOfTheTerminalIsNotALog() async {
+    // Arrange
+    const code = '''
+final class Sink {
+  void write(Object? object) {}
+
+  void writeln(Object? object) {}
+}
+
+final class Zone {
+  static final Zone current = Zone();
+
+  void print(String line) {}
+}
+
+final Sink stdout = Sink();
+final Sink stderr = Sink();
+
+void report(String text) {
+  stdout.writeln(text);
+  stderr.write(text);
+  Zone.current.print(text);
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
   Future<void> test_ownFunctions() async {
     // Arrange
     const code = '''

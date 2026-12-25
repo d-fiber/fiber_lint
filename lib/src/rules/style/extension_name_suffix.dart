@@ -31,6 +31,7 @@ import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/analysis/library/generated_file.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
@@ -80,7 +81,7 @@ final class _Visitor extends RuleVisitor<ExtensionNameSuffix> {
   void visitExtensionDeclaration(ExtensionDeclaration node) {
     final name = node.name;
     if (name == null ||
-        path.endsWith('.g.dart') ||
+        isGeneratedUnit(context) ||
         name.lexeme.startsWith('_') ||
         name.lexeme.endsWith(ExtensionNameSuffix.suffix)) {
       return;

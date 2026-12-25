@@ -31,6 +31,7 @@ import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/analysis/library/generated_file.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
@@ -110,7 +111,7 @@ final class _Visitor extends RuleVisitor<ImportThroughUmbrella> {
 
   void _check(StringLiteral uri) {
     final value = uri.stringValue ?? '';
-    if (!value.startsWith('package:') || path.endsWith('.g.dart')) return;
+    if (!value.startsWith('package:') || isGeneratedUnit(context)) return;
     final name = value.substring('package:'.length).split('/').first;
     if (fiberInnerPackages.contains(name)) {
       rule.reportAtNode(uri, arguments: <Object>[name]);

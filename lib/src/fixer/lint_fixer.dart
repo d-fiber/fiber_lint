@@ -137,9 +137,8 @@ final class LintFixer {
       fixes.addAll(applied);
       if (applied.isEmpty) break;
     }
-    final report = FixReport(fixes);
-    await _format(<String>{...report.files, ..._edited}.toList());
-    return report;
+    final files = FixReport(fixes).files;
+    return FixReport(fixes, formatFailure: await _format(<String>{...files, ..._edited}.toList()));
   }
 
   String _absolute(String target) {
@@ -350,8 +349,20 @@ final class LintFixer {
     return null;
   }
 
-  Future<void> _format(List<String> files) async {
-    if (files.isEmpty) return;
-    await Process.run(Platform.resolvedExecutable, <String>['format', ...files], workingDirectory: directory.path);
+  /// Formats [files], and gives why `dart format` failed, or `null`.
+  Future<String?> _format(List<String> files) async {
+    if (files.isEmpty) return null;
+    final ProcessResult result;
+    try {
+      result = await Process.run(Platform.resolvedExecutable, <String>[
+        'format',
+        ...files,
+      ], workingDirectory: directory.path);
+    } on ProcessException catch (error) {
+      return 'dart format could not start: ${error.message}';
+    }
+    if (result.exitCode == 0) return null;
+    final output = '${result.stderr}'.trim();
+    return output.isEmpty ? 'dart format ended with the exit code ${result.exitCode}.' : output;
   }
 }
