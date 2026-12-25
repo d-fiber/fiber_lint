@@ -1,3 +1,18 @@
+## 1.3.0
+
+* Reports with `no_fiber_ignore` the ignores of the `fiber_lint` plugin itself, as `// ignore: fiber_lint/prefer_arrow_body`: a Fiber plugin is one whose name starts with `fiber` and ends with `_lint` or `_lints`.
+* The fix command refuses a target out of the package, as `..` or an absolute path elsewhere, with the new `CommonLintsErrorCode.targetOutsidePackage`, and never writes a file whose real path, its links resolved, is out of the package.
+* The fix command no longer crashes on a file it cannot write: the files of that pass are put back and it fails with `CommonLintsErrorCode.writeFailed`. When the quick fixes of a pass give the package new compile errors, the files of that pass are put back too, and it fails with `CommonLintsErrorCode.fixBrokeCode`.
+* The quick fix of `named_parameters_from_two` is no longer offered for a private parameter or the wildcard `_`, which a named parameter cannot be, nor, with the one of `single_parameter_positional`, for a function that a file of the package tears off.
+* Leaves alone with `prefer_map_over_collection_for` a loop whose variable declares a type the elements do not have, as `for (final String name in values)` over a `List<dynamic>`, and writes the type argument of `map` with the prefix of its import.
+* The quick fix of `extension_name_suffix` renames the uses of the extension in every file of the package, part files included, and is not offered when the new name is already taken.
+* The quick fix of the parity rules calls `super.props(props)` when a superclass declares a private field in another library, and reads a field named as the parameter of `props` with `this.`.
+* `prefer_arrow_body` turns a block that only evaluates an expression into `=>` only when the function returns `void`, `Future<void>` or `FutureOr<void>`, or when the value is void: a function returning `dynamic`, a nullable type or a type parameter would return the value where the block returned `null`.
+* The editor rename of `boolean_name_is` is not offered when the new name already names something in the file, the class or the library.
+* `single_value_holder` leaves alone the generated parts, and a class whose final field is built for each object, as `final Map<String, int> entries = {};`.
+* `guard_on_one_line` leaves alone a guard with a comment before its block, which its fix would drop.
+* `named_parameters_from_two` and `single_parameter_positional` read the tear-offs and the redirecting factories of a library once, so their time grows with the size of the library rather than with its square.
+
 ## 1.2.10
 
 * Leaves alone with `single_parameter_positional` the methods of an `@Analytics` group of fiber_services_analytika, as it does those of a `@Log` group: the generated code takes each field of the event by name, so `@Track() void succeeded({required int amountCents});` keeps its named parameter.
