@@ -170,6 +170,97 @@ void save(bool disposed) {
 ''');
   }
 
+  Future<void> test_elseIfThatSetsAValueAbove() async {
+    // Arrange
+    const code = '''
+enum Kind { accepted, text, refused }
+
+Kind kindOf(List<Object> fields) {
+  var kind = Kind.accepted;
+  for (final field in fields) {
+    if (field is String) {
+      kind = Kind.text;
+    } else if (field is! int) {
+      return Kind.refused;
+    }
+  }
+  return kind;
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_elseIfAfterAGuardInABlock() async {
+    // Arrange
+    const code = '''
+String? describe(Object? variable, Object? element, bool isStatic) {
+  if (variable is int) {
+    if (variable > 0 || isStatic) return null;
+  } else if (element is! String || !isStatic) {
+    return null;
+  }
+  return 'the static member';
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_elseIfAfterTwoGuardsOfALoop() async {
+    // Arrange
+    const code = '''
+int? runsFrom(Object node, int offset, int end, int bodyOffset, int bodyEnd) {
+  if (node is List<int>) {
+    if (bodyOffset <= offset && end <= bodyEnd) return bodyOffset;
+    if (bodyEnd <= offset) return bodyEnd;
+  } else if (bodyOffset < end) {
+    return bodyEnd;
+  }
+  return null;
+}
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_fixLeavesTheElseIfBranch() async {
+    // Arrange
+    const code = '''
+int? read(Object node, bool isDone) {
+  if (isDone) {
+    return null;
+  }
+  if (node is int) {
+    return node;
+  } else if (node is String) {
+    return null;
+  }
+  return 0;
+}
+''';
+    await assertDiagnostics(code, [_block(code: code, start: '{\n    return null;\n  }\n  if')]);
+
+    // Act
+    final fixed = await FixRunner(result).fix(WriteGuardOnOneLine.new);
+
+    // Assert
+    expect(fixed, '''
+int? read(Object node, bool isDone) {
+  if (isDone) return null;
+  if (node is int) {
+    return node;
+  } else if (node is String) {
+    return null;
+  }
+  return 0;
+}
+''');
+  }
+
   /// The diagnostic on the block of [code] that starts with [start].
   ExpectedDiagnostic _block({required String code, required String start}) {
     final offset = code.indexOf(start);

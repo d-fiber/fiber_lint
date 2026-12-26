@@ -1,3 +1,7 @@
+## 1.6.5
+
+* `guard_on_one_line` leaves alone the `else if` of another `if`, as in `if (field is String) { kind = text; } else if (field is! int) { return refused; }`. `dart format` writes an unbraced branch of an `if` chain over two lines, so its quick fix used to turn such a block into a guard split over two lines, with no braces left. An `if` with an `else` already kept its block.
+
 ## 1.6.4
 
 * `import_through_umbrella` lists every package that fiber_app and fiber_services depend on, directly or through each other, and the parts that pair with them: it adds fiber_chrono, fiber_app_chrono, fiber_services_chrono, fiber_blackbox, fiber_app_blackbox and fiber_services_blackbox. Their files import the other inner packages without a report, and a project that imports one of them is reported.

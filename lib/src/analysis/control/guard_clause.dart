@@ -40,8 +40,9 @@ import 'package:analyzer/dart/ast/ast.dart';
 /// if (disposed) return;
 /// ```
 ///
-/// The `if` has no `else`, its block holds that one statement and no
-/// comment, its condition and its statement hold on one line each, and the
+/// The `if` has no `else` and is not the `else if` of another `if`, since
+/// `dart format` writes an unbraced branch of an `if` chain over two lines.
+/// Its block holds that one statement and no comment, its condition and its statement hold on one line each, and the
 /// line it gives stays within [width] columns.
 final class GuardClause {
   /// The longest line `dart format` keeps whole at the page width of 120.
@@ -59,7 +60,9 @@ final class GuardClause {
   /// block.
   static GuardClause? of({required IfStatement statement, required String content}) {
     final block = statement.thenStatement;
+    final parent = statement.parent;
     if (statement.elseStatement != null ||
+        (parent is IfStatement && identical(parent.elseStatement, statement)) ||
         block is! Block ||
         block.statements.length != 1 ||
         block.leftBracket.precedingComments != null) {
