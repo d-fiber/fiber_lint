@@ -42,8 +42,9 @@ import 'package:analyzer/dart/ast/ast.dart';
 ///
 /// The `if` has no `else` and is not the `else if` of another `if`, since
 /// `dart format` writes an unbraced branch of an `if` chain over two lines.
-/// Its block holds that one statement and no comment, its condition and its statement hold on one line each, and the
-/// line it gives stays within [width] columns.
+/// Its block holds that one statement and no comment, its condition and its
+/// statement hold on one line each, and the line it gives stays within
+/// [width] columns.
 final class GuardClause {
   /// The longest line `dart format` keeps whole at the page width of 120.
   static const int width = 120;
