@@ -152,6 +152,43 @@ abstract class ObservableString {
 ''');
   }
 
+  Future<void> test_membersMirroringACollectionOrNull() async {
+    // Assert
+    await assertNoDiagnostics('''
+abstract class ObservableStringOrNull {
+  void replaceAll({required Pattern from, required String to});
+}
+
+abstract class ObservableListOrNull<E> {
+  void addAll(List<E> items);
+  void insertAll({required int index, required List<E> items});
+}
+
+abstract class PreferenceMapNullable<K, V> {
+  void addAll(Map<K, V> entries);
+}
+''');
+  }
+
+  Future<void> test_mirrorNameOnANullableHolderOfNoCollectionIsReported() async {
+    // Arrange
+    const code = '''
+abstract class ObservableIntOrNull {
+  void replaceAll(int from, int to);
+}
+
+abstract class TasksOrNull {
+  void addAll(List<int> tasks);
+}
+''';
+
+    // Assert
+    await assertDiagnostics(code, [
+      lint(code.indexOf('replaceAll'), 'replaceAll'.length),
+      lint(code.indexOf('addAll'), 'addAll'.length),
+    ]);
+  }
+
   Future<void> test_mirrorNameOutOfACollectionIsReported() async {
     // Arrange
     const code = '''
