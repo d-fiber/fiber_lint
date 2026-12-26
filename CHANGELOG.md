@@ -1,3 +1,7 @@
+## 1.6.3
+
+* `import_through_umbrella` counts fiber_app_lints and fiber_services_lints as packages inside Fiber: they are the analyzer plugins of the umbrella packages, built on fiber_lint, so their files import `package:fiber_lint` without a report. A project that imports either of them is still reported.
+
 ## 1.6.2
 
 * `use_log` leaves alone the files of fiber_log itself, read from the nearest `pubspec.yaml`: its console sink writes the logs to the console, and it reports the failures of the logs with `log` of `dart:developer`, which cannot go through the logs without calling them again. The example package of fiber_log is still read.

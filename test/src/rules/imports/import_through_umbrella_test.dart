@@ -37,6 +37,7 @@ void main() {
   defineReflectiveSuite(() {
     defineReflectiveTests(ImportThroughUmbrellaTest);
     defineReflectiveTests(ImportOfItselfTest);
+    defineReflectiveTests(ImportFromPluginTest);
   });
 }
 
@@ -310,6 +311,69 @@ import 'package:fiber_observable/fiber_observable.dart';
 const int value = observable;
 ''';
     const uri = "'package:fiber_observable/fiber_observable.dart'";
+
+    // Assert
+    await assertDiagnostics(code, [lint(code.indexOf(uri), uri.length)]);
+  }
+}
+
+/// `import_through_umbrella` in the analyzer plugins of the umbrella
+/// packages, which build on fiber_lint.
+@reflectiveTest
+final class ImportFromPluginTest extends AnalysisRuleTest {
+  String get _servicesLintsRoot => '$testPackageRootPath/services_lints';
+
+  String get _appLintsRoot => '$testPackageRootPath/app_lints';
+
+  @override
+  void setUp() {
+    rule = ImportThroughUmbrella();
+    newPackage('fiber_lint').addFile('lib/fiber_lint.dart', 'const int lint = 1;\n');
+    super.setUp();
+    newFile('$_servicesLintsRoot/pubspec.yaml', 'name: fiber_services_lints\n');
+    newFile('$_servicesLintsRoot/lib/fiber_services_lints.dart', 'const int servicesLints = 1;\n');
+    newFile('$_appLintsRoot/pubspec.yaml', 'name: fiber_app_lints\n');
+  }
+
+  @override
+  void writeTestPackageConfig2({PackageConfigFileBuilder? config, String? languageVersion}) {
+    final builder = (config ?? PackageConfigFileBuilder()).copy()
+      ..add(name: 'fiber_services_lints', rootFolder: getFolder(_servicesLintsRoot));
+    super.writeTestPackageConfig2(config: builder, languageVersion: languageVersion);
+  }
+
+  Future<void> test_servicesLintsImportsFiberLint() async {
+    // Arrange
+    final file = newFile('$_servicesLintsRoot/lib/src/rule.dart', '''
+import 'package:fiber_lint/fiber_lint.dart';
+
+const int value = lint;
+''');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_appLintsImportsFiberLint() async {
+    // Arrange
+    final file = newFile('$_appLintsRoot/lib/src/rule.dart', '''
+import 'package:fiber_lint/fiber_lint.dart';
+
+const int value = lint;
+''');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_projectImportingServicesLintsIsStillReported() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_services_lints/fiber_services_lints.dart';
+
+const int value = servicesLints;
+''';
+    const uri = "'package:fiber_services_lints/fiber_services_lints.dart'";
 
     // Assert
     await assertDiagnostics(code, [lint(code.indexOf(uri), uri.length)]);
