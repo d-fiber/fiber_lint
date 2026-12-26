@@ -79,8 +79,10 @@ import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 /// - a member that overrides another one: its name is reported where it is
 ///   declared, or imposed by another package;
 /// - a member of a class that is, or is named after, a `List`, a `Set`, a
-///   `Map`, a `String` or an `Iterable` of `dart:core`, or of an extension on
-///   one, named as the member it mirrors: `addAll`, `insertAll`, `removeAll`,
+///   `Map`, a `String` or an `Iterable` of `dart:core`, with or without
+///   `OrNull` or `Nullable` after it, as `ObservableString` and
+///   `ObservableStringOrNull`, or of an extension on one, named as the
+///   member it mirrors: `addAll`, `insertAll`, `removeAll`,
 ///   `retainAll`, `replaceAll`, `setAll`, `forEach`, `putIfAbsent`,
 ///   `updateAll` and `containsAll`;
 /// - the words of a query language: `groupBy`, `orderBy`, `sortBy`,
@@ -133,6 +135,10 @@ final class NoScopedVerb extends CodeRule {
 
   /// The collections of `dart:core` whose members a class mirrors.
   static const List<String> collections = <String>['List', 'Set', 'Map', 'String', 'Iterable'];
+
+  /// The words after the name of a collection in the name of a class that
+  /// holds a collection or `null`, as `ObservableStringOrNull`.
+  static const List<String> nullableSuffixes = <String>['OrNull', 'Nullable'];
 
   /// The prefix of the tests of `test_reflective_loader`.
   static const String testPrefix = 'test_';
@@ -233,8 +239,15 @@ final class _Visitor extends RuleVisitor<NoScopedVerb> {
       return extended is InterfaceType && _isCollection(extended);
     }
     if (element == null) return false;
-    final name = element.name ?? '';
-    return NoScopedVerb.collections.any(name.endsWith) || element.allSupertypes.any(_isCollection);
+    return _isNamedAfterCollection(element.name ?? '') || element.allSupertypes.any(_isCollection);
+  }
+
+  /// Whether [name] ends with the name of a collection of `dart:core`, or
+  /// with that name then one of [NoScopedVerb.nullableSuffixes].
+  static bool _isNamedAfterCollection(String name) {
+    final suffix = NoScopedVerb.nullableSuffixes.where(name.endsWith).firstOrNull ?? '';
+    final held = name.substring(0, name.length - suffix.length);
+    return NoScopedVerb.collections.any(held.endsWith);
   }
 
   static bool _isCollection(InterfaceType type) {

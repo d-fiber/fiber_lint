@@ -1,3 +1,7 @@
+## 1.6.1
+
+* `no_scoped_verb` leaves alone the members that mirror a collection of `dart:core` on a class named after it with `OrNull` or `Nullable` after the name, as `ObservableStringOrNull.replaceAll`, as it already did on `ObservableString`.
+
 ## 1.6.0
 
 * Adds five opt-in rules, the rules of the naming guide, off until a package turns them on under the `diagnostics:` of the plugin in its `analysis_options.yaml`:
