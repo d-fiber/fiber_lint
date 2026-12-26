@@ -32,6 +32,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/library/generated_file.dart';
+import 'package:fiber_lint/src/analysis/library/package_names.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
@@ -94,15 +95,6 @@ final class ImportThroughUmbrella extends CodeRule {
 
 /// Reports the directives that break [ImportThroughUmbrella].
 final class _Visitor extends RuleVisitor<ImportThroughUmbrella> {
-  /// The file that names a package.
-  static const String _pubspec = 'pubspec.yaml';
-
-  /// The folder of the example package of a package.
-  static const String _example = 'example';
-
-  /// The name a `pubspec.yaml` gives its package.
-  static final RegExp _packageName = RegExp(r'^name:\s*(\S+)', multiLine: true);
-
   /// Whether the file checked belongs to a package inside Fiber, or to the
   /// example package of one, read once for the file.
   late final bool _isInInnerPackage = _readIsInInnerPackage();
@@ -137,15 +129,6 @@ final class _Visitor extends RuleVisitor<ImportThroughUmbrella> {
   /// package inside Fiber, or, in an `example` folder, the one above it.
   bool _readIsInInnerPackage() {
     final file = context.currentUnit?.file;
-    if (file == null) return false;
-    for (var folder = file.parent; ; folder = folder.parent) {
-      final pubspec = folder.getFile(_pubspec);
-      if (pubspec.exists) {
-        final name = _packageName.firstMatch(pubspec.readAsStringSync())?[1];
-        if (fiberInnerPackages.contains(name)) return true;
-        if (folder.shortName != _example) return false;
-      }
-      if (folder.isRoot) return false;
-    }
+    return file != null && enclosingPackageNames(file).any(fiberInnerPackages.contains);
   }
 }

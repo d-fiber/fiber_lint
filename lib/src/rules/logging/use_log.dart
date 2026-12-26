@@ -32,6 +32,7 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:fiber_lint/src/analysis/library/generated_file.dart';
+import 'package:fiber_lint/src/analysis/library/package_names.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
@@ -54,7 +55,10 @@ import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 ///
 /// The tests, the generated files and the command line tools of the `bin/`
 /// and `tool/` folders of a package, which write to the terminal on
-/// purpose, are not reported. A file out of any package counts as such a
+/// purpose, are not reported, nor the files of fiber_log itself: its
+/// console sink is what writes the logs to the console, and it reports the
+/// failures of the logs with `log` of `dart:developer`, which cannot go
+/// through the logs. A file out of any package counts as such a
 /// tool when its path holds a `bin` or a `tool` folder.
 ///
 /// Only these three functions are reported: `stdout.write`,
@@ -85,11 +89,16 @@ final class UseLog extends CodeRule {
       ..addSimpleIdentifier(this, visitor);
   }
 
-  /// Whether [path], the file analyzed, is generated or is in the `bin/` or
-  /// `tool/` folder at the root of its package, or in any such folder when
-  /// the package is unknown.
+  /// The package that writes the logs.
+  static const String logPackage = 'fiber_log';
+
+  /// Whether [path], the file analyzed, is generated, is a file of
+  /// [logPackage], or is in the `bin/` or `tool/` folder at the root of its
+  /// package, or in any such folder when the package is unknown.
   static bool _isExempt({required String path, required RuleContext context}) {
+    final file = context.currentUnit?.file;
     if (isGeneratedUnit(context)) return true;
+    if (file != null && enclosingPackageNames(file).firstOrNull == logPackage) return true;
     final root = context.package?.root;
     if (root == null) return _toolFolder.hasMatch(path);
     final paths = root.provider.pathContext;

@@ -218,4 +218,37 @@ void silence() => debugPrint = (String? message, {int? wrapWidth}) {};
     // Assert
     await assertNoDiagnosticsInFile(file.path);
   }
+
+  Future<void> test_fiberLogItselfIsLeftAlone() async {
+    // Arrange
+    newFile('$testPackageRootPath/log/pubspec.yaml', 'name: fiber_log\n');
+    final file = newFile(
+      '$testPackageRootPath/log/lib/src/console/log_console.dart',
+      'void write(String line) => print(line);\n',
+    );
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_exampleOfFiberLogIsReported() async {
+    // Arrange
+    const code = "void main() => print('done');\n";
+    newFile('$testPackageRootPath/log/pubspec.yaml', 'name: fiber_log\n');
+    newFile('$testPackageRootPath/log/example/pubspec.yaml', 'name: log_example\n');
+    final file = newFile('$testPackageRootPath/log/example/lib/main.dart', code);
+
+    // Assert
+    await assertDiagnosticsInFile(file.path, [lint(code.indexOf("print('done')"), "print('done')".length)]);
+  }
+
+  Future<void> test_anotherPackageIsReported() async {
+    // Arrange
+    const code = "void save() => print('saved');\n";
+    newFile('$testPackageRootPath/tasks/pubspec.yaml', 'name: fiber_tasks\n');
+    final file = newFile('$testPackageRootPath/tasks/lib/tasks.dart', code);
+
+    // Assert
+    await assertDiagnosticsInFile(file.path, [lint(code.indexOf("print('saved')"), "print('saved')".length)]);
+  }
 }
