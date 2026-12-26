@@ -47,15 +47,15 @@ import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 /// ```dart
 /// @override
 /// void props(ParityProps props) => props
-///   ..value('id', id)
-///   ..value('count', tasks.length)
-///   ..value('name', title);
+///   ..value(name: 'id', value: id)
+///   ..value(name: 'count', value: tasks.length)
+///   ..value(name: 'name', value: title);
 ///
 /// @override
 /// void props(ParityProps props) => props
-///   ..value('id', id)
-///   ..value('tasks', tasks)
-///   ..value('title', title);
+///   ..value(name: 'id', value: id)
+///   ..value(name: 'tasks', value: tasks)
+///   ..value(name: 'title', value: title);
 /// ```
 ///
 /// The quick fix writes `props` again from the fields of the class.

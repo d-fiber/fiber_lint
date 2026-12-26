@@ -38,6 +38,7 @@ import '../../../support/parity_rule_test_base.dart';
 void main() {
   defineReflectiveSuite(() {
     defineReflectiveTests(ParityMissingPropTest);
+    defineReflectiveTests(ParityMissingPropOnParity2Test);
   });
 }
 
@@ -65,8 +66,8 @@ final class Task with Parity {
 
   @override
   void props(ParityProps props) => props
-    ..value('id', id)
-    ..value('title', this.title);
+    ..value(name: 'id', value: id)
+    ..value(name: 'title', value: this.title);
 }
 ''');
 
@@ -85,7 +86,7 @@ final class Task with Parity {
   const Task({required this.id, required this.title, required this.done});
 
   @override
-  void props(ParityProps props) => props.value('id', id);
+  void props(ParityProps props) => props.value(name: 'id', value: id);
 }
 ''');
     await assertDiagnostics(source, [lint(source.indexOf('title;'), 5), lint(source.indexOf('done;'), 4)]);
@@ -106,9 +107,9 @@ final class Task with Parity {
 
   @override
   void props(ParityProps props) => props
-    ..value('id', id)
-    ..value('title', title)
-    ..value('done', done);
+    ..value(name: 'id', value: id)
+    ..value(name: 'title', value: title)
+    ..value(name: 'done', value: done);
 }
 '''),
     );
@@ -123,7 +124,7 @@ class Point with Parity {
   const Point(this.x);
 
   @override
-  void props(ParityProps props) => props.value('x', x);
+  void props(ParityProps props) => props.value(name: 'x', value: x);
 }
 
 final class ColoredPoint extends Point {
@@ -147,7 +148,7 @@ class Point with Parity {
   const Point(this.x);
 
   @override
-  void props(ParityProps props) => props.value('x', x);
+  void props(ParityProps props) => props.value(name: 'x', value: x);
 }
 
 final class ColoredPoint extends Point {
@@ -158,7 +159,7 @@ final class ColoredPoint extends Point {
   @override
   void props(ParityProps props) {
     super.props(props);
-    props.value('color', color);
+    props.value(name: 'color', value: color);
   }
 }
 '''),
@@ -174,7 +175,7 @@ class Point with Parity {
   const Point(this.x);
 
   @override
-  void props(ParityProps props) => props.value('x', x);
+  void props(ParityProps props) => props.value(name: 'x', value: x);
 }
 
 final class ColoredPoint extends Point {
@@ -185,7 +186,7 @@ final class ColoredPoint extends Point {
   @override
   void props(ParityProps props) {
     super.props(props);
-    props.value('color', color);
+    props.value(name: 'color', value: color);
   }
 }
 ''');
@@ -203,7 +204,7 @@ class Point with Parity {
   const Point(this.x);
 
   @override
-  void props(ParityProps props) => props.value('x', x);
+  void props(ParityProps props) => props.value(name: 'x', value: x);
 }
 
 final class ColoredPoint extends Point {
@@ -212,7 +213,7 @@ final class ColoredPoint extends Point {
   const ColoredPoint(super.x, this.color);
 
   @override
-  void props(ParityProps props) => props.value('color', color);
+  void props(ParityProps props) => props.value(name: 'color', value: color);
 }
 ''');
     final props = source.lastIndexOf('props(ParityProps');
@@ -222,7 +223,7 @@ final class ColoredPoint extends Point {
     final fixed = await FixRunner(result).fix(WriteParityProps.new);
 
     // Assert
-    expect(fixed, contains("=> props\n    ..value('color', color)\n    ..value('x', x);"));
+    expect(fixed, contains("=> props\n    ..value(name: 'color', value: color)\n    ..value(name: 'x', value: x);"));
   }
 
   Future<void> test_mixinOnAnotherClass() async {
@@ -239,7 +240,7 @@ final class Tag extends Entity with Parity {
   Tag(this.name, this.color);
 
   @override
-  void props(ParityProps props) => props.value('name', name);
+  void props(ParityProps props) => props.value(name: 'name', value: name);
 }
 ''');
 
@@ -262,7 +263,7 @@ final class Circle extends Shape {
   const Circle(super.label, this.radius);
 
   @override
-  void props(ParityProps props) => props.value('radius', radius);
+  void props(ParityProps props) => props.value(name: 'radius', value: radius);
 }
 ''');
 
@@ -290,7 +291,7 @@ final class Cart with Parity {
     final fixed = await FixRunner(result).fix(WriteParityProps.new);
 
     // Assert
-    expect(fixed, contains("void props(ParityProps props) => props.value('items', _items);"));
+    expect(fixed, contains("void props(ParityProps props) => props.value(name: 'items', value: _items);"));
   }
 
   Future<void> test_notParity() async {
@@ -318,7 +319,7 @@ class Point with Parity {
   const Point(this.x);
 
   @override
-  void props(ParityProps props) => props.value('x', x);
+  void props(ParityProps props) => props.value(name: 'x', value: x);
 }
 
 final class Label extends Point {
@@ -341,8 +342,8 @@ final class Label extends Point {
   void props(ParityProps props) {
     super.props(props);
     props
-      ..value('text', text)
-      ..value('color', color);
+      ..value(name: 'text', value: text)
+      ..value(name: 'color', value: color);
   }
 '''),
     );
@@ -359,13 +360,82 @@ final class Task with Parity {
 
   @override
   void props(ParityProps props) {
-    props.value('id', id);
-    props.value('title', title);
+    props.value(name: 'id', value: id);
+    props.value(name: 'title', value: title);
   }
 }
 ''');
 
     // Assert
     await assertNoDiagnostics(source);
+  }
+}
+
+/// `parity_missing_prop` and its fix in a package still on fiber_parity 2.
+@reflectiveTest
+final class ParityMissingPropOnParity2Test extends ParityRuleTest {
+  @override
+  bool get isOnParity2 => true;
+
+  @override
+  void setUp() {
+    rule = ParityMissingProp();
+    super.setUp();
+  }
+
+  Future<void> test_propsInOrderAreRead() async {
+    // Assert
+    await assertNoDiagnostics(
+      code('''
+final class Task with Parity {
+  final String id;
+  final String title;
+
+  const Task({required this.id, required this.title});
+
+  @override
+  void props(ParityProps props) => props
+    ..value('id', id)
+    ..value('title', title);
+}
+'''),
+    );
+  }
+
+  Future<void> test_fixWritesTheNameAndTheValueInOrder() async {
+    // Arrange
+    final source = code('''
+final class Task with Parity {
+  final String id;
+  final String title;
+
+  const Task({required this.id, required this.title});
+
+  @override
+  void props(ParityProps props) => props.value('id', id);
+}
+''');
+    await assertDiagnostics(source, [lint(source.indexOf('title;'), 5)]);
+
+    // Act
+    final fixed = await FixRunner(result).fix(WriteParityProps.new);
+
+    // Assert
+    expect(
+      fixed,
+      code('''
+final class Task with Parity {
+  final String id;
+  final String title;
+
+  const Task({required this.id, required this.title});
+
+  @override
+  void props(ParityProps props) => props
+    ..value('id', id)
+    ..value('title', title);
+}
+'''),
+    );
   }
 }

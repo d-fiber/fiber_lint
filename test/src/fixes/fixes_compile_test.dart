@@ -54,7 +54,7 @@ mixin Parity {
 }
 
 abstract interface class ParityProps {
-  void value(String name, Object? value);
+  void value({required String name, required Object? value});
 }
 
 final class ParityIgnore {
@@ -392,7 +392,7 @@ class Base with Parity {
   const Base(this._secret);
 
   @override
-  void props(ParityProps props) => props.value('secret', _secret);
+  void props(ParityProps props) => props.value(name: 'secret', value: _secret);
 }
 ''');
     const code = '''
@@ -406,7 +406,7 @@ final class Child extends Base {
   const Child(super.secret, this.size);
 
   @override
-  void props(ParityProps props) => props.value('size', size);
+  void props(ParityProps props) => props.value(name: 'size', value: size);
 }
 ''';
 
@@ -429,7 +429,7 @@ final class Tag with Parity {
   const Tag(this.p, this.size);
 
   @override
-  void props(ParityProps p) => p.value('size', size);
+  void props(ParityProps p) => p.value(name: 'size', value: size);
 }
 ''';
 
@@ -437,7 +437,7 @@ final class Tag with Parity {
     final text = await fixed(code: code, factory: WriteParityProps.new);
 
     // Assert
-    expect(text, isNot(contains("value('p', p)")));
+    expect(text, isNot(contains("value(name: 'p', value: p)")));
   }
 }
 

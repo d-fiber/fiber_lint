@@ -29,20 +29,28 @@
 
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
 
-/// The part of `package:fiber_parity/parity.dart` the rules read.
+/// The part of `package:fiber_parity/parity.dart` the rules read, as
+/// fiber_parity 3 writes it.
 const String _parityStub = '''
 mixin Parity {
   void props(ParityProps props);
 }
 
 abstract interface class ParityProps {
-  void value(String name, Object? value);
+  void value({required String name, required Object? value});
 }
 
 final class ParityIgnore {
   const ParityIgnore();
 }
 ''';
+
+/// [_parityStub] as fiber_parity 2 writes it, whose `value` takes the name
+/// and the value in order.
+final String _parity2Stub = _parityStub.replaceFirst(
+  'void value({required String name, required Object? value});',
+  'void value(String name, Object? value);',
+);
 
 /// A test of a rule about `Parity` classes, with fiber_parity stubbed.
 ///
@@ -53,9 +61,12 @@ final class ParityIgnore {
 /// await assertNoDiagnostics(code('final class Idle with Parity {}'));
 /// ```
 abstract base class ParityRuleTest extends AnalysisRuleTest {
+  /// Whether the stub is the one of fiber_parity 2 rather than 3.
+  bool get isOnParity2 => false;
+
   @override
   void setUp() {
-    newPackage('fiber_parity').addFile('lib/parity.dart', _parityStub);
+    newPackage('fiber_parity').addFile('lib/parity.dart', isOnParity2 ? _parity2Stub : _parityStub);
     super.setUp();
   }
 

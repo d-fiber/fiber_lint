@@ -7,6 +7,7 @@
   * `initialized_flag` reports an `initialize` whose class has no `Observable<bool> isInitialized`, or that returns a value.
   * `no_open_word` reports the `open` that sets an object up, and only it: a static method that returns its class, a top-level function that returns a class of the package with `close` or `dispose`, a method next to `initialize`, and an `isOpen` or `isOpened` flag on a class with `initialize`. `RouteNavigation.open(location)`, `Permissions.openSettings()`, `openRead`, `openWrite` and `OpenId` stay.
 * `import_through_umbrella` leaves alone the files of a package inside Fiber, and of its `example/` package: such a package builds on the others, and its tests and its example import it by its name, as `package:fiber_observable/fiber_observable.dart` in the tests of fiber_observable.
+* The quick fix of the parity rules writes the calls of fiber_parity 3, `props.value(name: 'id', value: id)`, and the form of fiber_parity 2, `props.value('id', id)`, in a package whose fiber_parity still takes the name and the value in order: it reads the parameters of `ParityProps.value` of the package. `parity_missing_prop` and `parity_unknown_prop` read both forms; their messages and documentation show the form of fiber_parity 3.
 * The example lists the opt-in rules with `(opt-in)`.
 
 ## 1.5.0
