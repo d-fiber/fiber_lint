@@ -1,3 +1,7 @@
+## 1.6.6
+
+* `import_through_umbrella` leaves alone the files of fiber_app_spec, listed in `fiberUmbrellaPackages`, which now holds the packages a project may import directly: the umbrella packages and the spec that fiber_app, Forge and the command line share. Its files import the inner packages, such as fiber_parity, without a report, and a project that imports it is never reported.
+
 ## 1.6.5
 
 * `guard_on_one_line` leaves alone the `else if` of another `if`, as in `if (field is String) { kind = text; } else if (field is! int) { return refused; }`. `dart format` writes an unbraced branch of an `if` chain over two lines, so its quick fix used to turn such a block into a guard split over two lines, with no braces left. An `if` with an `else` already kept its block.

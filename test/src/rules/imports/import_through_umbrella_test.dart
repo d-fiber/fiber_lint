@@ -40,6 +40,7 @@ void main() {
     defineReflectiveTests(ImportFromPluginTest);
     defineReflectiveTests(ImportFromChronoTest);
     defineReflectiveTests(ImportFromUmbrellaTest);
+    defineReflectiveTests(ImportFromSpecTest);
   });
 }
 
@@ -497,6 +498,67 @@ import 'package:fiber_log/fiber_log.dart';
 const int value = log;
 ''';
     const uri = "'package:fiber_log/fiber_log.dart'";
+
+    // Assert
+    await assertDiagnostics(code, [lint(code.indexOf(uri), uri.length)]);
+  }
+}
+
+/// `import_through_umbrella` in fiber_app_spec, the spec that fiber_app,
+/// Forge and the command line import directly, and in a project that
+/// imports it.
+@reflectiveTest
+final class ImportFromSpecTest extends AnalysisRuleTest {
+  String get _specRoot => '$testPackageRootPath/spec';
+
+  @override
+  void setUp() {
+    rule = ImportThroughUmbrella();
+    newPackage('fiber_parity').addFile('lib/fiber_parity.dart', 'const int parity = 1;\n');
+    super.setUp();
+    newFile('$_specRoot/pubspec.yaml', 'name: fiber_app_spec\n');
+    newFile('$_specRoot/lib/fiber_app_spec.dart', 'const int spec = 1;\n');
+  }
+
+  @override
+  void writeTestPackageConfig2({PackageConfigFileBuilder? config, String? languageVersion}) {
+    final builder = (config ?? PackageConfigFileBuilder()).copy()
+      ..add(name: 'fiber_app_spec', rootFolder: getFolder(_specRoot));
+    super.writeTestPackageConfig2(config: builder, languageVersion: languageVersion);
+  }
+
+  Future<void> test_specImportsParity() async {
+    // Arrange
+    final file = newFile('$_specRoot/lib/src/props.dart', '''
+import 'package:fiber_parity/fiber_parity.dart';
+
+const int value = parity;
+''');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_projectImportsTheSpec() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_app_spec/fiber_app_spec.dart';
+
+const int value = spec;
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_projectImportingParityIsReported() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_parity/fiber_parity.dart';
+
+const int value = parity;
+''';
+    const uri = "'package:fiber_parity/fiber_parity.dart'";
 
     // Assert
     await assertDiagnostics(code, [lint(code.indexOf(uri), uri.length)]);
