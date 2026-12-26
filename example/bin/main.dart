@@ -36,7 +36,7 @@ Future<void> main(List<String> arguments) async {
   if (arguments.isEmpty) {
     stdout.writeln('The default rules:');
     for (final lint in commonLints) {
-      stdout.writeln('  ${lint.rule.name}${lint.fixes.isEmpty ? '' : ' (fixable)'}');
+      stdout.writeln('  ${lint.rule.name}${lint.fixes.isEmpty ? '' : ' (fixable)'}${lint.isOptIn ? ' (opt-in)' : ''}');
     }
     return;
   }

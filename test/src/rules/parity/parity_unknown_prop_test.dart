@@ -68,7 +68,7 @@ $props;
 
   Future<void> test_fieldsOnce() async {
     // Arrange
-    final source = _task("    ..value('id', id)\n    ..value('tags', tags)");
+    final source = _task("    ..value(name: 'id', value: id)\n    ..value(name: 'tags', value: tags)");
 
     // Assert
     await assertNoDiagnostics(source);
@@ -76,13 +76,15 @@ $props;
 
   Future<void> test_getter() async {
     // Arrange
-    final source = _task("    ..value('id', id)\n    ..value('tags', tags)\n    ..value('count', count)");
+    final source = _task(
+      "    ..value(name: 'id', value: id)\n    ..value(name: 'tags', value: tags)\n    ..value(name: 'count', value: count)",
+    );
 
     // Assert
     await assertDiagnostics(source, [
       lint(
-        source.indexOf("..value('count'"),
-        "..value('count', count)".length,
+        source.indexOf("..value(name: 'count'"),
+        "..value(name: 'count', value: count)".length,
         messageContainsAll: <String>['is not a field of Task'],
       ),
     ]);
@@ -90,21 +92,27 @@ $props;
 
   Future<void> test_computation() async {
     // Arrange
-    final source = _task("    ..value('id', id)\n    ..value('tags', tags)\n    ..value('size', tags.length)");
+    final source = _task(
+      "    ..value(name: 'id', value: id)\n    ..value(name: 'tags', value: tags)\n    ..value(name: 'size', value: tags.length)",
+    );
 
     // Assert
-    await assertDiagnostics(source, [lint(source.indexOf("..value('size'"), "..value('size', tags.length)".length)]);
+    await assertDiagnostics(source, [
+      lint(source.indexOf("..value(name: 'size'"), "..value(name: 'size', value: tags.length)".length),
+    ]);
   }
 
   Future<void> test_repeatedField() async {
     // Arrange
-    final source = _task("    ..value('id', id)\n    ..value('tags', tags)\n    ..value('id', id)");
+    final source = _task(
+      "    ..value(name: 'id', value: id)\n    ..value(name: 'tags', value: tags)\n    ..value(name: 'id', value: id)",
+    );
 
     // Assert
     await assertDiagnostics(source, [
       lint(
-        source.lastIndexOf("..value('id'"),
-        "..value('id', id)".length,
+        source.lastIndexOf("..value(name: 'id'"),
+        "..value(name: 'id', value: id)".length,
         messageContainsAll: <String>['a second time'],
       ),
     ]);
@@ -112,11 +120,11 @@ $props;
 
   Future<void> test_otherName() async {
     // Arrange
-    final source = _task("    ..value('key', id)\n    ..value('tags', tags)");
+    final source = _task("    ..value(name: 'key', value: id)\n    ..value(name: 'tags', value: tags)");
     await assertDiagnostics(source, [
       lint(
-        source.indexOf("..value('key'"),
-        "..value('key', id)".length,
+        source.indexOf("..value(name: 'key'"),
+        "..value(name: 'key', value: id)".length,
         messageContainsAll: <String>['under another name'],
       ),
     ]);
@@ -125,16 +133,18 @@ $props;
     final fixed = await FixRunner(result).fix(WriteParityProps.new);
 
     // Assert
-    expect(fixed, _task("    ..value('id', id)\n    ..value('tags', tags)"));
+    expect(fixed, _task("    ..value(name: 'id', value: id)\n    ..value(name: 'tags', value: tags)"));
   }
 
   Future<void> test_ignoredField() async {
     // Arrange
-    final source = _task("    ..value('id', id)\n    ..value('tags', tags)\n    ..value('reads', reads)");
+    final source = _task(
+      "    ..value(name: 'id', value: id)\n    ..value(name: 'tags', value: tags)\n    ..value(name: 'reads', value: reads)",
+    );
     await assertDiagnostics(source, [
       lint(
-        source.indexOf("..value('reads'"),
-        "..value('reads', reads)".length,
+        source.indexOf("..value(name: 'reads'"),
+        "..value(name: 'reads', value: reads)".length,
         messageContainsAll: <String>['@ParityIgnore()'],
       ),
     ]);
@@ -143,18 +153,22 @@ $props;
     final fixed = await FixRunner(result).fix(WriteParityProps.new);
 
     // Assert
-    expect(fixed, _task("    ..value('id', id)\n    ..value('tags', tags)"));
+    expect(fixed, _task("    ..value(name: 'id', value: id)\n    ..value(name: 'tags', value: tags)"));
   }
 
   Future<void> test_fixKeepsTheOrder() async {
     // Arrange
-    final source = _task("    ..value('tags', tags)\n    ..value('count', count)\n    ..value('id', id)");
-    await assertDiagnostics(source, [lint(source.indexOf("..value('count'"), "..value('count', count)".length)]);
+    final source = _task(
+      "    ..value(name: 'tags', value: tags)\n    ..value(name: 'count', value: count)\n    ..value(name: 'id', value: id)",
+    );
+    await assertDiagnostics(source, [
+      lint(source.indexOf("..value(name: 'count'"), "..value(name: 'count', value: count)".length),
+    ]);
 
     // Act
     final fixed = await FixRunner(result).fix(WriteParityProps.new);
 
     // Assert
-    expect(fixed, _task("    ..value('tags', tags)\n    ..value('id', id)"));
+    expect(fixed, _task("    ..value(name: 'tags', value: tags)\n    ..value(name: 'id', value: id)"));
   }
 }

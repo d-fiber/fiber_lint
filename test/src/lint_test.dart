@@ -100,4 +100,21 @@ void main() {
     expect(<String>[...registry.warningRules, ...registry.lintRules], hasLength(commonLints.length));
     expect(registry.fixCounts.keys, contains('prefer_arrow_body'));
   });
+
+  test('the rules of the naming guide wait for analysis_options.yaml to turn them on', () {
+    // Arrange
+    final registry = _Registry();
+
+    // Act
+    registry.registerLints(commonLints);
+
+    // Assert
+    expect(registry.lintRules, <String>[
+      'no_watch_word',
+      'no_scoped_verb',
+      'root_selectors',
+      'initialized_flag',
+      'no_open_word',
+    ]);
+  });
 }

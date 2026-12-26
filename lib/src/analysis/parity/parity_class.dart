@@ -70,8 +70,15 @@ final class ParityClass {
   /// Whether [props] calls `super.props`.
   final bool isCallingSuper;
 
-  /// Each `props.value('name', value)` of [props], in order.
+  /// Each `props.value(name: 'name', value: value)` of [props], in order,
+  /// or `props.value('name', value)` of fiber_parity 2.
   final List<WrittenProp> written;
+
+  /// Whether `ParityProps.value` of the fiber_parity the package resolves
+  /// takes its name and its value by name, as fiber_parity 3 does:
+  /// `props.value(name: 'id', value: id)`. fiber_parity 2 takes them in
+  /// order, `props.value('id', id)`.
+  final bool isValueNamed;
 
   /// The name of the library of `Parity`.
   static const String library = 'package:fiber_parity/';
@@ -85,6 +92,7 @@ final class ParityClass {
     required this.isSuperclassWithProps,
     required this.isCallingSuper,
     required this.written,
+    required this.isValueNamed,
   });
 
   /// The class of [declaration] when it mixes in `Parity`, or `null`.
@@ -110,7 +118,19 @@ final class ParityClass {
       isSuperclassWithProps: isSuperclassWithProps,
       isCallingSuper: body != null && _callsSuper(body),
       written: body == null ? const <WrittenProp>[] : WrittenProp.allIn(body),
+      isValueNamed: _isValueNamed(element),
     );
+  }
+
+  /// Whether `ParityProps.value`, read from the `props` of the `Parity` that
+  /// [element] mixes in, takes named parameters; `true` when it cannot be
+  /// read.
+  static bool _isValueNamed(ClassElement element) {
+    final parity = element.allSupertypes.where(_isParityType).firstOrNull;
+    final props = parity?.element.getMethod('props')?.formalParameters.firstOrNull?.type;
+    if (props is! InterfaceType) return true;
+    final first = props.element.getMethod('value')?.formalParameters.firstOrNull;
+    return first == null || first.isNamed;
   }
 
   /// Whether the code of the class cannot name [field], a private field
@@ -214,9 +234,11 @@ final class ParityClass {
   }
 }
 
-/// One `props.value('name', value)` of a `props` method.
+/// One `props.value(name: 'name', value: value)` of a `props` method.
 final class WrittenProp {
-  /// The call, `props.value('name', value)` or `..value('name', value)`.
+  /// The call, `props.value(name: 'name', value: value)` or
+  /// `..value(name: 'name', value: value)`, or the same calls of fiber_parity
+  /// 2 with the name and the value in order.
   final MethodInvocation node;
 
   /// The name given, or `null` when it is not a literal text.
@@ -252,12 +274,19 @@ final class WrittenProp {
     }
     final arguments = node.argumentList.arguments;
     if (arguments.length != 2) return null;
-    final name = arguments.first.argumentExpression;
-    return WrittenProp(
-      node: node,
-      name: name is SimpleStringLiteral ? name.value : null,
-      field: _fieldRead(arguments.last.argumentExpression),
-    );
+    final name = _argument(arguments: arguments, label: 'name', position: 0);
+    final value = _argument(arguments: arguments, label: 'value', position: 1);
+    if (value == null) return null;
+    return WrittenProp(node: node, name: name is SimpleStringLiteral ? name.value : null, field: _fieldRead(value));
+  }
+
+  /// The argument labelled [label] of [arguments], as fiber_parity 3 takes
+  /// it, or the one at [position] when none is labelled, as fiber_parity 2
+  /// takes it.
+  static Expression? _argument({required List<Argument> arguments, required String label, required int position}) {
+    final named = arguments.whereType<NamedArgument>().toList();
+    if (named.isEmpty) return arguments[position].argumentExpression;
+    return named.where((argument) => argument.name.lexeme == label).firstOrNull?.argumentExpression;
   }
 
   static FieldElement? _fieldRead(Expression value) {

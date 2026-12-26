@@ -40,7 +40,7 @@ Turn the plugin on in the `analysis_options.yaml` of the package:
 
 ```yaml
 plugins:
-  fiber_lint: ^1.5.0
+  fiber_lint: ^1.6.0
 ```
 
 After the first `pub get`, restart the analysis server once so it loads the plugin. Then `dart analyze` and the editor report the rules:
@@ -59,6 +59,30 @@ warning - lib/settings.dart:4:14 - The boolean 'enabled' is not named with 'is' 
 ```
 
 `dart run fiber_lint:fix` then applies the quick fixes to the whole package, and `dart run fiber_lint:fix lib/settings.dart` to some of its files.
+
+## Opt-in rules
+
+The rules of the naming guide stay off until a package turns them on, rule by rule, under the `diagnostics:` of the plugin, once its names follow them:
+
+```yaml
+plugins:
+  fiber_lint:
+    version: ^1.6.0
+    diagnostics:
+      no_watch_word: true
+      no_scoped_verb: true
+      root_selectors: true
+      initialized_flag: true
+      no_open_word: true
+```
+
+- `no_watch_word`: no declared name holds the word `watch`; a stream is named `stream`, a callback subscription `follow`. It reads the generated files too, so a generator that writes the word is seen.
+- `no_scoped_verb`: a method is named after its operation, not its scope: `all.delete()` rather than `deleteAll()`, `key(id).get()` rather than `findById(id)`.
+- `root_selectors`: a DAO, a store, a cache or a book reads and writes through a selector and an operation, and a class with `initialize` tears down with `dispose`, not `close`.
+- `initialized_flag`: a class with `initialize` exposes `Observable<bool> isInitialized`, and `initialize` returns nothing.
+- `no_open_word`: the setup of a class is named `initialize`, not `open`. Only the setup is read: a static `open` that builds its class, a function `open...` that builds a class with a `close` or `dispose`, an `open...` method or an `isOpen` flag next to `initialize`. `RouteNavigation.open(location)`, `Permissions.openSettings()` or `File.openRead()` stay.
+
+The API reference of each rule says what it reports and what it leaves alone. With a plugin that registers `commonLints`, as `fiber_app_lints`, a package turns them on under the `diagnostics:` of that plugin.
 
 ## In a plugin of your own
 

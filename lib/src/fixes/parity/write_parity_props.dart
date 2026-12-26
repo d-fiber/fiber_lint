@@ -45,13 +45,14 @@ import 'package:fiber_lint/src/base/fix/text_edit.dart';
 /// gets one that calls `super.props(props)`, and so does a class whose
 /// superclass declares a private field in another library, which only the
 /// superclass can name. A field named as the parameter of `props` is read
-/// with `this.`:
+/// with `this.`. The calls of `value` take the name and the value by name,
+/// as fiber_parity 3 does, or in order in a package still on fiber_parity 2:
 ///
 /// ```dart
 /// @override
 /// void props(ParityProps props) {
 ///   super.props(props);
-///   props.value('color', color);
+///   props.value(name: 'color', value: color);
 /// }
 /// ```
 final class WriteParityProps extends AutomaticFix with FileEdits {
@@ -96,7 +97,11 @@ final class WriteParityProps extends AutomaticFix with FileEdits {
         parity.isSuperclassWithProps && (props == null || parity.isCallingSuper || parity.hasHiddenInheritedFields);
     final entries = <String>[
       for (final field in _fields(parity: parity, isCallingSuper: isCallingSuper))
-        "value('${_label(field)}', ${field.name == name ? 'this.${field.name}' : field.name})",
+        _entry(
+          label: _label(field),
+          value: field.name == name ? 'this.${field.name}' : field.name ?? '',
+          parity: parity,
+        ),
     ];
     final header = '@override\n${indent}void props($type $name)';
     if (isCallingSuper) {
@@ -112,6 +117,11 @@ final class WriteParityProps extends AutomaticFix with FileEdits {
     return '$header => $name\n'
         '${entries.map((entry) => '$indent  ..$entry').join('\n')};';
   }
+
+  /// The call of `value` that gives [value] under [label], with the
+  /// parameters of the fiber_parity of the package.
+  static String _entry({required String label, required String value, required ParityClass parity}) =>
+      parity.isValueNamed ? "value(name: '$label', value: $value)" : "value('$label', $value)";
 
   /// The fields `props` gives, in their new order.
   static List<FieldElement> _fields({required ParityClass parity, required bool isCallingSuper}) {

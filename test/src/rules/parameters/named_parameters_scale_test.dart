@@ -60,9 +60,9 @@ final class NamedParametersScaleTest extends AnalysisRuleTest {
   /// The milliseconds the analysis of a library of [count] functions takes.
   Future<int> _millisecondsFor(int count) async {
     final file = newFile('$testPackageLibPath/library_$count.dart', _library(count));
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
     await resolveFile(file.path);
-    return watch.elapsedMilliseconds;
+    return stopwatch.elapsedMilliseconds;
   }
 
   Future<void> test_fourTimesTheFunctionsTakeAboutFourTimesTheTime() async {

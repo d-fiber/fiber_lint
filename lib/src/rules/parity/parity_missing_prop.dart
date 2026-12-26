@@ -50,7 +50,7 @@ import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 ///   const Task({required this.id, required this.title});
 ///
 ///   @override
-///   void props(ParityProps props) => props.value('id', id);
+///   void props(ParityProps props) => props.value(name: 'id', value: id);
 /// }
 /// ```
 ///
@@ -59,8 +59,8 @@ import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 /// ```dart
 ///   @override
 ///   void props(ParityProps props) => props
-///     ..value('id', id)
-///     ..value('title', title);
+///     ..value(name: 'id', value: id)
+///     ..value(name: 'title', value: title);
 /// ```
 ///
 /// A subclass that adds a field and keeps the `props` of its superclass is
@@ -73,7 +73,7 @@ final class ParityMissingProp extends CodeRule {
     "'{0}' is a field of {1} but not one of its props, so two values that "
         'differ only by it are equal.',
     correctionMessage:
-        "Add ..value('{0}', {0}) to props, or mark the field "
+        "Add ..value(name: '{0}', value: {0}) to props, or mark the field "
         '@ParityIgnore() when equality should not depend on it.',
     severity: DiagnosticSeverity.WARNING,
   );

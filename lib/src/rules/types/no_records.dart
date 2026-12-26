@@ -33,6 +33,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:fiber_lint/src/analysis/library/own_element.dart';
 import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
@@ -127,7 +128,11 @@ final class _Visitor extends RuleVisitor<NoRecords> {
   @override
   void visitNamedType(NamedType node) {
     final alias = node.element;
-    if (isGenerated || alias is! TypeAliasElement || !_holdsRecord(alias.aliasedType) || _isOwn(alias)) return;
+    if (isGenerated ||
+        alias is! TypeAliasElement ||
+        !_holdsRecord(alias.aliasedType) ||
+        isOwnElement(element: alias, context: context))
+      return;
     rule.reportAtNode(node, arguments: const <Object>['type']);
   }
 
@@ -153,7 +158,7 @@ final class _Visitor extends RuleVisitor<NoRecords> {
   /// from, and one that a generic function only passes along, as
   /// `tasks.map((task) => (task, 1))`, where it is written.
   void _checkUse({required Expression node, required Element? element, required Expression? target}) {
-    if (isGenerated || element == null || _isOwn(element)) return;
+    if (isGenerated || element == null || isOwnElement(element: element, context: context)) return;
     final declared = switch (element) {
       ExecutableElement(:final returnType) => returnType,
       VariableElement(:final type) => type,
@@ -164,15 +169,6 @@ final class _Visitor extends RuleVisitor<NoRecords> {
     final targetType = target?.staticType;
     if (targetType != null && _holdsRecord(targetType)) return;
     rule.reportAtNode(node, arguments: const <Object>['value']);
-  }
-
-  /// Whether [element] is declared in the package of the file analyzed.
-  bool _isOwn(Element element) {
-    final library = element.library;
-    final package = context.package;
-    if (library == null) return false;
-    if (package == null) return library == context.libraryElement;
-    return package.contains(library.firstFragment.source);
   }
 
   /// Whether [type] is a record, or holds one as a type argument, a
