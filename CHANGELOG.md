@@ -1,3 +1,7 @@
+## 1.6.2
+
+* `use_log` leaves alone the files of fiber_log itself, read from the nearest `pubspec.yaml`: its console sink writes the logs to the console, and it reports the failures of the logs with `log` of `dart:developer`, which cannot go through the logs without calling them again. The example package of fiber_log is still read.
+
 ## 1.6.1
 
 * `no_scoped_verb` leaves alone the members that mirror a collection of `dart:core` on a class named after it with `OrNull` or `Nullable` after the name, as `ObservableStringOrNull.replaceAll`, as it already did on `ObservableString`.

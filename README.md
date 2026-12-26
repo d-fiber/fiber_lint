@@ -40,7 +40,7 @@ Turn the plugin on in the `analysis_options.yaml` of the package:
 
 ```yaml
 plugins:
-  fiber_lint: ^1.6.1
+  fiber_lint: ^1.6.2
 ```
 
 After the first `pub get`, restart the analysis server once so it loads the plugin. Then `dart analyze` and the editor report the rules:
@@ -67,7 +67,7 @@ The rules of the naming guide stay off until a package turns them on, rule by ru
 ```yaml
 plugins:
   fiber_lint:
-    version: ^1.6.1
+    version: ^1.6.2
     diagnostics:
       no_watch_word: true
       no_scoped_verb: true
