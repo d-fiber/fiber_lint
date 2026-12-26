@@ -37,14 +37,20 @@ import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// The packages inside Fiber, which a project reaches through its umbrella
-/// packages only. The analyzer plugins of the umbrella packages,
-/// fiber_app_lints and fiber_services_lints, are among them: they build on
-/// fiber_lint, and a project turns them on in its `analysis_options.yaml`.
+/// packages only: every package fiber_app and fiber_services depend on,
+/// directly or through each other, and the parts that pair with them. The
+/// analyzer plugins of the umbrella packages, fiber_app_lints and
+/// fiber_services_lints, are among them: they build on fiber_lint, and a
+/// project turns them on in its `analysis_options.yaml`.
 const List<String> fiberInnerPackages = <String>[
   'fiber_analytika',
   'fiber_app_analytika',
+  'fiber_app_blackbox',
+  'fiber_app_chrono',
   'fiber_app_lints',
   'fiber_app_network_media',
+  'fiber_blackbox',
+  'fiber_chrono',
   'fiber_database',
   'fiber_database_devtools',
   'fiber_env',
@@ -55,9 +61,17 @@ const List<String> fiberInnerPackages = <String>[
   'fiber_observable',
   'fiber_parity',
   'fiber_services_analytika',
+  'fiber_services_blackbox',
+  'fiber_services_chrono',
   'fiber_services_lints',
   'fiber_services_network_media',
 ];
+
+/// The umbrella packages, which a project imports: they bring the packages
+/// of [fiberInnerPackages], set them up and export what a project may use
+/// of them, so their own files, and those of their `example/` package,
+/// import the inner packages.
+const List<String> fiberUmbrellaPackages = <String>['fiber_app', 'fiber_services'];
 
 /// A warning on an import or an export of a package inside Fiber, such as
 /// `package:fiber_log/fiber_log.dart`: a project imports its umbrella
@@ -67,9 +81,10 @@ const List<String> fiberInnerPackages = <String>[
 /// reaches what belongs to the services, like reading the logs.
 ///
 /// The generated files, which their builders write with these imports, are
-/// not reported, nor the files of a package inside Fiber and of its
-/// `example/` package: such a package builds on the others, and its tests
-/// and its example use it by its name.
+/// not reported, nor the files of a package inside Fiber or of an umbrella
+/// package, and of its `example/` package: an inner package builds on the
+/// others, and its tests and its example use it by its name; an umbrella
+/// package brings the inner packages and exports them.
 final class ImportThroughUmbrella extends CodeRule {
   /// The diagnostic: `{0}` is the package imported.
   static const LintCode code = LintCode(
@@ -99,9 +114,10 @@ final class ImportThroughUmbrella extends CodeRule {
 
 /// Reports the directives that break [ImportThroughUmbrella].
 final class _Visitor extends RuleVisitor<ImportThroughUmbrella> {
-  /// Whether the file checked belongs to a package inside Fiber, or to the
-  /// example package of one, read once for the file.
-  late final bool _isInInnerPackage = _readIsInInnerPackage();
+  /// Whether the file checked belongs to a package inside Fiber or to an
+  /// umbrella package, or to the example package of one, read once for the
+  /// file.
+  late final bool _isInFiberPackage = _readIsInFiberPackage();
 
   _Visitor({required super.rule, required super.context});
 
@@ -124,15 +140,18 @@ final class _Visitor extends RuleVisitor<ImportThroughUmbrella> {
     final value = uri.stringValue ?? '';
     if (!value.startsWith('package:') || isGeneratedUnit(context)) return;
     final name = value.substring('package:'.length).split('/').first;
-    if (fiberInnerPackages.contains(name) && !_isInInnerPackage) {
+    if (fiberInnerPackages.contains(name) && !_isInFiberPackage) {
       rule.reportAtNode(uri, arguments: <Object>[name]);
     }
   }
 
   /// Whether the nearest `pubspec.yaml` above the file checked names a
-  /// package inside Fiber, or, in an `example` folder, the one above it.
-  bool _readIsInInnerPackage() {
+  /// package inside Fiber or an umbrella package, or, in an `example`
+  /// folder, the one above it.
+  bool _readIsInFiberPackage() {
     final file = context.currentUnit?.file;
-    return file != null && enclosingPackageNames(file).any(fiberInnerPackages.contains);
+    return file != null &&
+        enclosingPackageNames(file)
+            .any((name) => fiberInnerPackages.contains(name) || fiberUmbrellaPackages.contains(name));
   }
 }

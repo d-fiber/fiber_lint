@@ -1,3 +1,8 @@
+## 1.6.4
+
+* `import_through_umbrella` lists every package that fiber_app and fiber_services depend on, directly or through each other, and the parts that pair with them: it adds fiber_chrono, fiber_app_chrono, fiber_services_chrono, fiber_blackbox, fiber_app_blackbox and fiber_services_blackbox. Their files import the other inner packages without a report, and a project that imports one of them is reported.
+* `import_through_umbrella` leaves alone the files of the umbrella packages, fiber_app and fiber_services, and of their `example/` package, listed in the new `fiberUmbrellaPackages`: an umbrella package brings the inner packages, sets them up and exports them. A project that imports an umbrella package is never reported.
+
 ## 1.6.3
 
 * `import_through_umbrella` counts fiber_app_lints and fiber_services_lints as packages inside Fiber: they are the analyzer plugins of the umbrella packages, built on fiber_lint, so their files import `package:fiber_lint` without a report. A project that imports either of them is still reported.
