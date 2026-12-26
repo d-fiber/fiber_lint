@@ -67,11 +67,12 @@ const List<String> fiberInnerPackages = <String>[
   'fiber_services_network_media',
 ];
 
-/// The umbrella packages, which a project imports: they bring the packages
-/// of [fiberInnerPackages], set them up and export what a project may use
-/// of them, so their own files, and those of their `example/` package,
-/// import the inner packages.
-const List<String> fiberUmbrellaPackages = <String>['fiber_app', 'fiber_services'];
+/// The packages a project may import directly: the umbrella packages, which
+/// bring the packages of [fiberInnerPackages], set them up and export what a
+/// project may use of them, and fiber_app_spec, the spec that fiber_app,
+/// Forge and the command line share. Their own files, and those of their
+/// `example/` package, import the inner packages.
+const List<String> fiberUmbrellaPackages = <String>['fiber_app', 'fiber_app_spec', 'fiber_services'];
 
 /// A warning on an import or an export of a package inside Fiber, such as
 /// `package:fiber_log/fiber_log.dart`: a project imports its umbrella
@@ -84,7 +85,8 @@ const List<String> fiberUmbrellaPackages = <String>['fiber_app', 'fiber_services
 /// not reported, nor the files of a package inside Fiber or of an umbrella
 /// package, and of its `example/` package: an inner package builds on the
 /// others, and its tests and its example use it by its name; an umbrella
-/// package brings the inner packages and exports them.
+/// package brings the inner packages and exports them. fiber_app_spec, which
+/// a project imports directly too, is left alone in the same way.
 final class ImportThroughUmbrella extends CodeRule {
   /// The diagnostic: `{0}` is the package imported.
   static const LintCode code = LintCode(
