@@ -37,10 +37,13 @@ import 'package:fiber_lint/src/base/rule/code_rule.dart';
 import 'package:fiber_lint/src/base/rule/rule_visitor.dart';
 
 /// The packages inside Fiber, which a project reaches through its umbrella
-/// packages only.
+/// packages only. The analyzer plugins of the umbrella packages,
+/// fiber_app_lints and fiber_services_lints, are among them: they build on
+/// fiber_lint, and a project turns them on in its `analysis_options.yaml`.
 const List<String> fiberInnerPackages = <String>[
   'fiber_analytika',
   'fiber_app_analytika',
+  'fiber_app_lints',
   'fiber_app_network_media',
   'fiber_database',
   'fiber_database_devtools',
@@ -52,6 +55,7 @@ const List<String> fiberInnerPackages = <String>[
   'fiber_observable',
   'fiber_parity',
   'fiber_services_analytika',
+  'fiber_services_lints',
   'fiber_services_network_media',
 ];
 
