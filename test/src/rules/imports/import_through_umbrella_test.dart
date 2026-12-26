@@ -38,6 +38,8 @@ void main() {
     defineReflectiveTests(ImportThroughUmbrellaTest);
     defineReflectiveTests(ImportOfItselfTest);
     defineReflectiveTests(ImportFromPluginTest);
+    defineReflectiveTests(ImportFromChronoTest);
+    defineReflectiveTests(ImportFromUmbrellaTest);
   });
 }
 
@@ -374,6 +376,127 @@ import 'package:fiber_services_lints/fiber_services_lints.dart';
 const int value = servicesLints;
 ''';
     const uri = "'package:fiber_services_lints/fiber_services_lints.dart'";
+
+    // Assert
+    await assertDiagnostics(code, [lint(code.indexOf(uri), uri.length)]);
+  }
+}
+
+/// `import_through_umbrella` in fiber_chrono, a package inside Fiber that
+/// builds on fiber_database.
+@reflectiveTest
+final class ImportFromChronoTest extends AnalysisRuleTest {
+  String get _chronoRoot => '$testPackageRootPath/chrono';
+
+  @override
+  void setUp() {
+    rule = ImportThroughUmbrella();
+    newPackage('fiber_database').addFile('lib/fiber_database.dart', 'const int database = 1;\n');
+    super.setUp();
+    newFile('$_chronoRoot/pubspec.yaml', 'name: fiber_chrono\n');
+    newFile('$_chronoRoot/lib/fiber_chrono.dart', 'const int chrono = 1;\n');
+  }
+
+  @override
+  void writeTestPackageConfig2({PackageConfigFileBuilder? config, String? languageVersion}) {
+    final builder = (config ?? PackageConfigFileBuilder()).copy()
+      ..add(name: 'fiber_chrono', rootFolder: getFolder(_chronoRoot));
+    super.writeTestPackageConfig2(config: builder, languageVersion: languageVersion);
+  }
+
+  Future<void> test_chronoImportsDatabase() async {
+    // Arrange
+    final file = newFile('$_chronoRoot/lib/src/stopwatch_store.dart', '''
+import 'package:fiber_database/fiber_database.dart';
+
+const int value = database;
+''');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_projectImportingChronoIsReported() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_chrono/fiber_chrono.dart';
+
+const int value = chrono;
+''';
+    const uri = "'package:fiber_chrono/fiber_chrono.dart'";
+
+    // Assert
+    await assertDiagnostics(code, [lint(code.indexOf(uri), uri.length)]);
+  }
+}
+
+/// `import_through_umbrella` in fiber_services, an umbrella package that
+/// brings the packages inside Fiber, and in an app that imports it.
+@reflectiveTest
+final class ImportFromUmbrellaTest extends AnalysisRuleTest {
+  String get _servicesRoot => '$testPackageRootPath/services';
+
+  @override
+  void setUp() {
+    rule = ImportThroughUmbrella();
+    newPackage('fiber_log').addFile('lib/fiber_log.dart', 'const int log = 1;\n');
+    super.setUp();
+    newFile('$_servicesRoot/pubspec.yaml', 'name: fiber_services\n');
+    newFile('$_servicesRoot/lib/fiber_services.dart', 'const int services = 1;\n');
+    newFile('$_servicesRoot/example/pubspec.yaml', 'name: services_example\n');
+  }
+
+  @override
+  void writeTestPackageConfig2({PackageConfigFileBuilder? config, String? languageVersion}) {
+    final builder = (config ?? PackageConfigFileBuilder()).copy()
+      ..add(name: 'fiber_services', rootFolder: getFolder(_servicesRoot));
+    super.writeTestPackageConfig2(config: builder, languageVersion: languageVersion);
+  }
+
+  Future<void> test_umbrellaImportsLog() async {
+    // Arrange
+    final file = newFile('$_servicesRoot/lib/src/logs.dart', '''
+import 'package:fiber_log/fiber_log.dart';
+
+const int value = log;
+''');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_exampleOfTheUmbrellaImportsLog() async {
+    // Arrange
+    final file = newFile('$_servicesRoot/example/lib/main.dart', '''
+import 'package:fiber_log/fiber_log.dart';
+
+const int value = log;
+''');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_appImportsTheUmbrella() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_services/fiber_services.dart';
+
+const int value = services;
+''';
+
+    // Assert
+    await assertNoDiagnostics(code);
+  }
+
+  Future<void> test_appImportingLogIsReported() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_log/fiber_log.dart';
+
+const int value = log;
+''';
+    const uri = "'package:fiber_log/fiber_log.dart'";
 
     // Assert
     await assertDiagnostics(code, [lint(code.indexOf(uri), uri.length)]);
