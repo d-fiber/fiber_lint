@@ -62,7 +62,9 @@ const List<String> fiberInnerPackages = <String>[
 /// reaches what belongs to the services, like reading the logs.
 ///
 /// The generated files, which their builders write with these imports, are
-/// not reported.
+/// not reported, nor the files of a package inside Fiber and of its
+/// `example/` package: such a package builds on the others, and its tests
+/// and its example use it by its name.
 final class ImportThroughUmbrella extends CodeRule {
   /// The diagnostic: `{0}` is the package imported.
   static const LintCode code = LintCode(
@@ -92,6 +94,19 @@ final class ImportThroughUmbrella extends CodeRule {
 
 /// Reports the directives that break [ImportThroughUmbrella].
 final class _Visitor extends RuleVisitor<ImportThroughUmbrella> {
+  /// The file that names a package.
+  static const String _pubspec = 'pubspec.yaml';
+
+  /// The folder of the example package of a package.
+  static const String _example = 'example';
+
+  /// The name a `pubspec.yaml` gives its package.
+  static final RegExp _packageName = RegExp(r'^name:\s*(\S+)', multiLine: true);
+
+  /// Whether the file checked belongs to a package inside Fiber, or to the
+  /// example package of one, read once for the file.
+  late final bool _isInInnerPackage = _readIsInInnerPackage();
+
   _Visitor({required super.rule, required super.context});
 
   @override
@@ -113,8 +128,24 @@ final class _Visitor extends RuleVisitor<ImportThroughUmbrella> {
     final value = uri.stringValue ?? '';
     if (!value.startsWith('package:') || isGeneratedUnit(context)) return;
     final name = value.substring('package:'.length).split('/').first;
-    if (fiberInnerPackages.contains(name)) {
+    if (fiberInnerPackages.contains(name) && !_isInInnerPackage) {
       rule.reportAtNode(uri, arguments: <Object>[name]);
+    }
+  }
+
+  /// Whether the nearest `pubspec.yaml` above the file checked names a
+  /// package inside Fiber, or, in an `example` folder, the one above it.
+  bool _readIsInInnerPackage() {
+    final file = context.currentUnit?.file;
+    if (file == null) return false;
+    for (var folder = file.parent; ; folder = folder.parent) {
+      final pubspec = folder.getFile(_pubspec);
+      if (pubspec.exists) {
+        final name = _packageName.firstMatch(pubspec.readAsStringSync())?[1];
+        if (fiberInnerPackages.contains(name)) return true;
+        if (folder.shortName != _example) return false;
+      }
+      if (folder.isRoot) return false;
     }
   }
 }

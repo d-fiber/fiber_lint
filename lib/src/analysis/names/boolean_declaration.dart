@@ -29,18 +29,14 @@
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
-import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_lint/src/analysis/members/annotation_names.dart';
 import 'package:fiber_lint/src/analysis/members/inherited_member.dart';
+import 'package:fiber_lint/src/analysis/members/serialized_field.dart';
 import 'package:fiber_lint/src/analysis/names/boolean_name.dart';
+import 'package:fiber_lint/src/analysis/names/declared_name.dart';
 
 /// The wildcard, a name that is not read.
 const String _wildcard = '_';
-
-/// The annotations of the classes whose fields are written to the disk or
-/// sent under their names: a JSON model, a table, a view and a job.
-const List<String> _serializingAnnotations = <String>['Json', 'Table', 'DatabaseView', 'Job'];
 
 /// The name of the boolean that [node] declares, when it is not named
 /// with `is` in the affirmative, or `null`, as `boolean_name_is` reads it.
@@ -78,7 +74,7 @@ bool isPigeonInput(CompilationUnit unit) => unit.directives.any(
 Token? _name(AstNode node) => switch (node) {
   VariableDeclaration() => _variable(node),
   DeclaredIdentifier() => _typed(name: node.name, type: node.declaredFragment?.element.type),
-  DeclaredVariablePattern() when !_isGetterShorthand(node) => _typed(
+  DeclaredVariablePattern() when !isGetterShorthand(node) => _typed(
     name: node.name,
     type: node.declaredFragment?.element.type,
   ),
@@ -91,13 +87,6 @@ Token? _name(AstNode node) => switch (node) {
   _ => null,
 };
 
-/// Whether [node] is written `:final dirty`, where the name is the one of
-/// the getter it reads, reported at the getter itself.
-bool _isGetterShorthand(DeclaredVariablePattern node) {
-  final parent = node.parent;
-  return parent is PatternField && parent.name != null && parent.name?.name == null;
-}
-
 Token? _variable(VariableDeclaration node) {
   final element = node.declaredFragment?.element;
   final declaration = node.parent?.parent;
@@ -106,16 +95,8 @@ Token? _variable(VariableDeclaration node) {
     TopLevelVariableDeclaration() => declaration.externalKeyword != null,
     _ => false,
   };
-  if (isExternal || overridesInherited(element) || _isSerialized(element)) return null;
+  if (isExternal || overridesInherited(element) || isSerializedField(element)) return null;
   return _typed(name: node.name, type: element?.type);
-}
-
-/// Whether [element] is a field of a class whose fields are kept or sent
-/// under their names, so that a new name would change the data.
-bool _isSerialized(Element? element) {
-  final owner = element?.enclosingElement;
-  if (element is! FieldElement || owner == null) return false;
-  return owner.isAnnotatedWithAny(_serializingAnnotations);
 }
 
 Token? _member(MethodDeclaration node) {

@@ -28,6 +28,7 @@
 // in legal action.
 
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
+import 'package:analyzer_testing/package_config_file_builder.dart';
 import 'package:fiber_lint/src/rules/imports/import_through_umbrella.dart';
 import 'package:test/test.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
@@ -35,6 +36,7 @@ import 'package:test_reflective_loader/test_reflective_loader.dart';
 void main() {
   defineReflectiveSuite(() {
     defineReflectiveTests(ImportThroughUmbrellaTest);
+    defineReflectiveTests(ImportOfItselfTest);
   });
 }
 
@@ -238,5 +240,78 @@ const int value = extra;
 
     // Assert
     await assertNoDiagnostics(code);
+  }
+}
+
+/// `import_through_umbrella` in a package inside Fiber: its tests, its example
+/// package and its imports of the other inner packages.
+@reflectiveTest
+final class ImportOfItselfTest extends AnalysisRuleTest {
+  String get _observableRoot => '$testPackageRootPath/observable';
+
+  @override
+  void setUp() {
+    rule = ImportThroughUmbrella();
+    newPackage('fiber_parity').addFile('lib/fiber_parity.dart', 'const int parity = 1;\n');
+    super.setUp();
+    newFile('$_observableRoot/pubspec.yaml', 'name: fiber_observable\n');
+    newFile('$_observableRoot/lib/fiber_observable.dart', 'const int observable = 1;\n');
+    newFile('$_observableRoot/example/pubspec.yaml', 'name: observable_example\n');
+  }
+
+  @override
+  void writeTestPackageConfig2({PackageConfigFileBuilder? config, String? languageVersion}) {
+    final builder = (config ?? PackageConfigFileBuilder()).copy()
+      ..add(name: 'fiber_observable', rootFolder: getFolder(_observableRoot));
+    super.writeTestPackageConfig2(config: builder, languageVersion: languageVersion);
+  }
+
+  Future<void> test_testOfThePackageImportsItself() async {
+    // Arrange
+    final file = newFile('$_observableRoot/test/observable_test.dart', '''
+import 'package:fiber_observable/fiber_observable.dart';
+
+const int value = observable;
+''');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_exampleOfThePackageImportsItsParent() async {
+    // Arrange
+    final file = newFile('$_observableRoot/example/bin/main.dart', '''
+import 'package:fiber_observable/fiber_observable.dart';
+
+const int value = observable;
+''');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_innerPackageImportsAnotherOne() async {
+    // Arrange
+    final file = newFile('$_observableRoot/test/select_test.dart', '''
+import 'package:fiber_parity/fiber_parity.dart';
+
+const int value = parity;
+''');
+
+    // Assert
+    await assertNoDiagnosticsInFile(file.path);
+  }
+
+  Future<void> test_projectIsStillReported() async {
+    // Arrange
+    const code = '''
+import 'package:fiber_observable/fiber_observable.dart';
+
+const int value = observable;
+''';
+    const uri = "'package:fiber_observable/fiber_observable.dart'";
+
+    // Assert
+    await assertDiagnostics(code, [lint(code.indexOf(uri), uri.length)]);
   }
 }

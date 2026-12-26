@@ -43,12 +43,17 @@ import 'package:fiber_lint/src/lint.dart';
 import 'package:fiber_lint/src/rules/comments/no_fiber_ignore.dart';
 import 'package:fiber_lint/src/rules/imports/import_through_umbrella.dart';
 import 'package:fiber_lint/src/rules/logging/use_log.dart';
+import 'package:fiber_lint/src/rules/naming/no_open_word.dart';
+import 'package:fiber_lint/src/rules/naming/no_scoped_verb.dart';
+import 'package:fiber_lint/src/rules/naming/no_watch_word.dart';
+import 'package:fiber_lint/src/rules/naming/root_selectors.dart';
 import 'package:fiber_lint/src/rules/parameters/named_parameters_from_two.dart';
 import 'package:fiber_lint/src/rules/parameters/positional_callback_parameters.dart';
 import 'package:fiber_lint/src/rules/parameters/single_parameter_positional.dart';
 import 'package:fiber_lint/src/rules/parameters/unused_callback_parameter.dart';
 import 'package:fiber_lint/src/rules/parity/parity_missing_prop.dart';
 import 'package:fiber_lint/src/rules/parity/parity_unknown_prop.dart';
+import 'package:fiber_lint/src/rules/setup/initialized_flag.dart';
 import 'package:fiber_lint/src/rules/style/boolean_name_is.dart';
 import 'package:fiber_lint/src/rules/style/extension_name_suffix.dart';
 import 'package:fiber_lint/src/rules/style/fields_first.dart';
@@ -63,6 +68,24 @@ import 'package:fiber_lint/src/rules/types/single_value_holder.dart';
 /// next to its own.
 ///
 /// Add a rule here when it is about how Dart is written, whatever the side.
+///
+/// The rules of the naming guide, `no_watch_word`, `no_scoped_verb`,
+/// `root_selectors`, `initialized_flag` and `no_open_word`, are opt-in: a
+/// package turns each one on under the `diagnostics:` of the plugin that
+/// registers them, in its `analysis_options.yaml`, once its names follow
+/// them:
+///
+/// ```yaml
+/// plugins:
+///   fiber_lint:
+///     version: ^1.6.0
+///     diagnostics:
+///       no_watch_word: true
+///       no_scoped_verb: true
+///       root_selectors: true
+///       initialized_flag: true
+///       no_open_word: true
+/// ```
 final List<Lint> commonLints = <Lint>[
   Lint(rule: PreferArrowBody(), fixes: <FixFactory>[ConvertToArrowBody.new]),
   Lint(rule: PreferMapOverCollectionFor(), fixes: <FixFactory>[WriteMap.new]),
@@ -82,4 +105,9 @@ final List<Lint> commonLints = <Lint>[
   Lint(rule: NoFiberIgnore(), fixes: <FixFactory>[RemoveFiberIgnore.new]),
   Lint(rule: ParityMissingProp(), fixes: <FixFactory>[WriteParityProps.new]),
   Lint(rule: ParityUnknownProp(), fixes: <FixFactory>[WriteParityProps.new]),
+  Lint(rule: NoWatchWord(), isOptIn: true),
+  Lint(rule: NoScopedVerb(), isOptIn: true),
+  Lint(rule: RootSelectors(), isOptIn: true),
+  Lint(rule: InitializedFlag(), isOptIn: true),
+  Lint(rule: NoOpenWord(), isOptIn: true),
 ];

@@ -1,3 +1,14 @@
+## 1.6.0
+
+* Adds five opt-in rules, the rules of the naming guide, off until a package turns them on under the `diagnostics:` of the plugin in its `analysis_options.yaml`:
+  * `no_watch_word` reports a declared name that holds the word `watch`, as `watchAll` or `ResourceWatcher`: a stream is named `stream`, a callback subscription `follow`, a `Stopwatch` `stopwatch`. It leaves alone `Stopwatch`, `swatch`, `ColorSwatch` and `CloudWatch`, the uses of names declared elsewhere, overrides, Pigeon inputs and the fields of `@Json` and `@Table` models, and reads the generated files, unlike the other rules.
+  * `no_scoped_verb` reports a method or a top-level function whose name holds its scope, as `deleteAll`, `findById` or `countInState`. It leaves alone overrides, the members that mirror the collections of `dart:core` (`addAll`, `insertAll`, `replaceAll`, `putIfAbsent`...), the words of a query language (`groupBy`, `orderByKey`...) and the `test_` methods.
+  * `root_selectors` reports, on a DAO, a store, a storage, a repository, a cache, entries, a book or a selection, a `find` or `lookup`, an operation whose name holds the selection, as `deleteRun`, unless it takes two named parameters or more, and a stream of a state not named `stream`; and on every class that declares `initialize`, a `close`, which is named `dispose`.
+  * `initialized_flag` reports an `initialize` whose class has no `Observable<bool> isInitialized`, or that returns a value.
+  * `no_open_word` reports the `open` that sets an object up, and only it: a static method that returns its class, a top-level function that returns a class of the package with `close` or `dispose`, a method next to `initialize`, and an `isOpen` or `isOpened` flag on a class with `initialize`. `RouteNavigation.open(location)`, `Permissions.openSettings()`, `openRead`, `openWrite` and `OpenId` stay.
+* `import_through_umbrella` leaves alone the files of a package inside Fiber, and of its `example/` package: such a package builds on the others, and its tests and its example import it by its name, as `package:fiber_observable/fiber_observable.dart` in the tests of fiber_observable.
+* The example lists the opt-in rules with `(opt-in)`.
+
 ## 1.5.0
 
 * The rules leave alone every file that a generator writes: the files named as the usual generators name them (`.g.dart`, `.freezed.dart`, `.mocks.dart`, `.gr.dart`, `.config.dart` and the `.pb*.dart` files of protobuf) and any file whose comments at its top say it is generated code, as `// GENERATED CODE - DO NOT MODIFY BY HAND`.
